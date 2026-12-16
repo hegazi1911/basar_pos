@@ -25,7 +25,10 @@ python3 -m http.server 8080 --directory build/web
 # then open http://localhost:8080
 ```
 
-Sign in by picking one of the seeded staff accounts (mock login).
+Sign in by picking a role (موظف مبيعات or مشرف الفرع) and then any four PIN
+digits. The PIN is not checked yet: four digits sign you in as the first seeded
+account for that role, and "أدخل رمز الدخول التجريبي" opens the account list to
+pick a specific one.
 
 ## Layout
 
@@ -49,6 +52,11 @@ Breakpoints, so it also holds in a narrow browser:
 
 ## Screens
 
+0. **تسجيل الدخول** - split screen: dark green brand panel on the right
+   (headline, supporting line, three feature items) and the sign-in card on the
+   left with the two role cards, four PIN boxes, the numeric keypad and the
+   account picker. Below 980 px the green panel collapses and the card fills
+   the screen.
 1. **لوحة الإدارة** - four KPI cards (صافى اليوم، إجمالى المصروفات، المحصّل،
    عدد الأوردرات), a shift card (رصيد بداية الوردية، المحصّل في الوردية،
    الرصيد المتوقع، إغلاق الوردية), أحدث العمليات with signed amounts, and

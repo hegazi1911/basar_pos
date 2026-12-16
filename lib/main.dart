@@ -5,7 +5,7 @@ import 'app/app_scope.dart';
 import 'app/theme.dart';
 import 'data/mock/mock_extra_repositories.dart';
 import 'data/mock/mock_repositories.dart';
-import 'features/auth/role_picker_page.dart';
+import 'features/auth/sign_in_page.dart';
 import 'features/shell/app_shell.dart';
 
 void main() {
@@ -69,7 +69,7 @@ class _Root extends StatelessWidget {
       animation: services.session,
       builder: (BuildContext context, Widget? child) {
         if (!services.session.isSignedIn) {
-          return const RolePickerPage();
+          return const SignInPage();
         }
         return const AppShell();
       },

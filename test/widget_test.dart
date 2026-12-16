@@ -23,19 +23,33 @@ AppServices _services() {
   );
 }
 
+/// Taps a role card, then four keypad digits, which signs in.
+Future<void> _signIn(WidgetTester tester, String roleLabel) async {
+  await tester.tap(find.text(roleLabel));
+  await tester.pump();
+  for (int i = 0; i < 4; i++) {
+    await tester.tap(find.text('1').first);
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('the sign-in screen lists the mock accounts', (
+  testWidgets('the sign-in screen shows the role cards and the keypad', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(BasarApp(services: _services()));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('بصار'), findsWidgets);
-    expect(find.text('مصطفى كامل'), findsWidgets);
-    expect(find.text('مشرف'), findsWidgets);
+    expect(find.text('تسجيل الدخول'), findsWidgets);
+    expect(find.text('موظف مبيعات'), findsWidgets);
+    expect(find.text('مشرف الفرع'), findsWidgets);
+    expect(find.text('رمز الدخول'), findsWidgets);
+    expect(find.text('مسح'), findsWidgets);
   });
 
-  testWidgets('signing in at tablet width opens the sidebar', (
+  testWidgets('a PIN signs in at tablet width and opens the sidebar', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 1000);
@@ -44,9 +58,9 @@ void main() {
 
     await tester.pumpWidget(BasarApp(services: _services()));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.tap(find.text('أحمد حجازي').first);
-    await tester.pumpAndSettle();
+    await _signIn(tester, 'مشرف الفرع');
 
     expect(find.text('لوحة الإدارة'), findsWidgets);
     expect(find.text('الوردية'), findsWidgets);
@@ -54,7 +68,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the shell holds together at phone width', (
+  testWidgets('the sign-in and the shell hold together at phone width', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(420, 900);
@@ -63,9 +77,11 @@ void main() {
 
     await tester.pumpWidget(BasarApp(services: _services()));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.tap(find.text('أحمد حجازي').first);
-    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await _signIn(tester, 'موظف مبيعات');
 
     expect(tester.takeException(), isNull);
   });
