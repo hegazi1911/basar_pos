@@ -1,0 +1,125 @@
+import '../data/models/models.dart';
+
+/// Arabic labels and number formatting used across the screens.
+class Fmt {
+  const Fmt._();
+
+  /// Money is stored in piastres. Shown as "1,250.00 ج.م".
+  static String money(int piastres) {
+    final int value = piastres < 0 ? -piastres : piastres;
+    final String whole = (value ~/ 100).toString();
+    final String fraction = (value % 100).toString().padLeft(2, '0');
+    final String grouped = _group(whole);
+    return '${piastres < 0 ? '-' : ''}$grouped.$fraction ج.م';
+  }
+
+  /// Same, without the currency suffix, for compact places like chips.
+  static String amount(int piastres) {
+    final String whole = (piastres ~/ 100).toString();
+    final String fraction = (piastres % 100).toString().padLeft(2, '0');
+    return '${_group(whole)}.$fraction';
+  }
+
+  static String _group(String digits) {
+    final StringBuffer buffer = StringBuffer();
+    for (int i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) {
+        buffer.write(',');
+      }
+      buffer.write(digits[i]);
+    }
+    return buffer.toString();
+  }
+
+  /// Parses what the cashier typed in an EGP field into piastres.
+  static int parseMoney(String raw) {
+    final String cleaned =
+        raw.trim().replaceAll(',', '').replaceAll('٫', '.').replaceAll(' ', '');
+    if (cleaned.isEmpty) {
+      return 0;
+    }
+    final double? value = double.tryParse(cleaned);
+    if (value == null || value <= 0) {
+      return 0;
+    }
+    return (value * 100).round();
+  }
+
+  /// EGP text for an input field, or an empty string when there is nothing.
+  static String moneyInput(int piastres) =>
+      piastres == 0 ? '' : (piastres / 100).toStringAsFixed(2);
+
+  static String date(DateTime value) {
+    final String day = value.day.toString().padLeft(2, '0');
+    final String month = value.month.toString().padLeft(2, '0');
+    return '$day/$month/${value.year}';
+  }
+
+  static String dateTime(DateTime value) {
+    final String hour = value.hour.toString().padLeft(2, '0');
+    final String minute = value.minute.toString().padLeft(2, '0');
+    return '${date(value)} - $hour:$minute';
+  }
+
+  static String time(DateTime value) {
+    final String hour = value.hour.toString().padLeft(2, '0');
+    final String minute = value.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+
+  static String orderType(OrderType type) {
+    switch (type) {
+      case OrderType.prescription:
+        return 'عدسات طبية';
+      case OrderType.frames:
+        return 'نضارة';
+      case OrderType.repair:
+        return 'تصليح';
+    }
+  }
+
+  static String orderStatus(OrderStatus status) {
+    switch (status) {
+      case OrderStatus.pending:
+        return 'مستني';
+      case OrderStatus.inProgress:
+        return 'جاري التنفيذ';
+      case OrderStatus.ready:
+        return 'جاهز';
+      case OrderStatus.delivered:
+        return 'اتسلم';
+      case OrderStatus.cancelled:
+        return 'ملغي';
+    }
+  }
+
+  static String paymentState(PaymentState state) {
+    switch (state) {
+      case PaymentState.unpaid:
+        return 'غير مدفوع';
+      case PaymentState.partial:
+        return 'دفع جزئي';
+      case PaymentState.paid:
+        return 'مدفوع';
+    }
+  }
+
+  static String role(StaffRole role) =>
+      role == StaffRole.supervisor ? 'مشرف' : 'موظف';
+
+  static String eye(EyeSide side) =>
+      side == EyeSide.right ? 'العين اليمين' : 'العين الشمال';
+
+  static String catalogKind(CatalogKind kind) {
+    switch (kind) {
+      case CatalogKind.lens:
+        return 'عدسة';
+      case CatalogKind.frame:
+        return 'نضارة';
+      case CatalogKind.repairService:
+        return 'خدمة تصليح';
+      case CatalogKind.accessory:
+        return 'إكسسوار';
+    }
+  }
+}

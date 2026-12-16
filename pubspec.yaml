@@ -1,7 +1,7 @@
 name: basar_pos
 description: Point-of-sale app for an optical store (Basar).
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -9,6 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # Kept for the final wiring step. The app does not call Supabase yet:
+  # everything goes through the repository interfaces in lib/data/repositories.
   supabase_flutter: ^2.5.2
   cupertino_icons: ^1.0.6
 

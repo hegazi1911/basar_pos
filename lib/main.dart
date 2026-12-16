@@ -1,94 +1,69 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'app_config.dart';
-import 'pages/home_page.dart';
-import 'pages/sign_in_page.dart';
+import 'app/app_scope.dart';
+import 'app/theme.dart';
+import 'data/mock/mock_repositories.dart';
+import 'features/auth/role_picker_page.dart';
+import 'features/home/home_shell.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-  if (AppConfig.isConfigured) {
-    await Supabase.initialize(
-      url: AppConfig.supabaseUrl,
-      anonKey: AppConfig.supabaseAnonKey,
-    );
-  }
-
-  runApp(const BasarPosApp());
-}
-
-class BasarPosApp extends StatelessWidget {
-  const BasarPosApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Basar POS',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0F766E)),
+void main() {
+  runApp(
+    BasarApp(
+      services: AppServices(
+        auth: MockAuthRepository(),
+        catalog: MockCatalogRepository(),
+        orders: MockOrdersRepository(),
       ),
-      home: const _AuthGate(),
+    ),
+  );
+}
+
+class BasarApp extends StatelessWidget {
+  const BasarApp({super.key, required this.services});
+
+  final AppServices services;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppScope(
+      services: services,
+      child: MaterialApp(
+        title: 'بصار POS',
+        debugShowCheckedModeBanner: false,
+        locale: const Locale('ar', 'EG'),
+        supportedLocales: const <Locale>[
+          Locale('ar', 'EG'),
+          Locale('ar'),
+          Locale('en'),
+        ],
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        theme: AppTheme.light(),
+        home: const _Root(),
+      ),
     );
   }
 }
 
-/// Shows the sign-in screen until there is a session, then the app shell.
-class _AuthGate extends StatelessWidget {
-  const _AuthGate();
+/// Shows the mock sign-in until someone is signed in, then the app shell.
+class _Root extends StatelessWidget {
+  const _Root();
 
   @override
   Widget build(BuildContext context) {
-    if (!AppConfig.isConfigured) {
-      return const _MissingConfigPage();
-    }
-
-    return StreamBuilder<AuthState>(
-      stream: Supabase.instance.client.auth.onAuthStateChange,
-      builder: (BuildContext context, AsyncSnapshot<AuthState> snapshot) {
-        final Session? session = Supabase.instance.client.auth.currentSession;
-        if (session == null) {
-          return const SignInPage();
+    final AppServices services = AppScope.of(context);
+    return AnimatedBuilder(
+      animation: services.session,
+      builder: (BuildContext context, Widget? child) {
+        if (!services.session.isSignedIn) {
+          return const RolePickerPage();
         }
-        return HomePage(key: ValueKey<String>(session.user.id));
+        return const HomeShell();
       },
-    );
-  }
-}
-
-/// Shown when the app was started without --dart-define values.
-class _MissingConfigPage extends StatelessWidget {
-  const _MissingConfigPage();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Basar POS')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            const Text(
-              'Supabase is not configured',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 12),
-            const Text('Start the app with your project URL and anon key:'),
-            const SizedBox(height: 12),
-            const Text(
-              'flutter run \\\n'
-              '  --dart-define=SUPABASE_URL=https://YOUR-PROJECT.supabase.co \\\n'
-              '  --dart-define=SUPABASE_ANON_KEY=YOUR-ANON-KEY',
-              style: TextStyle(fontFamily: 'monospace', fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            const Text('See README.md for the full setup steps.'),
-          ],
-        ),
-      ),
     );
   }
 }
