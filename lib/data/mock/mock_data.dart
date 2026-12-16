@@ -551,6 +551,14 @@ List<Expense> seedExpenses() {
       enteredByName: 'محمد السيد',
     ),
     Expense(
+      id: 'exp-7',
+      description: 'صيانة مكيف',
+      category: 'صيانة',
+      amount: 25000,
+      date: today(10, 12),
+      enteredByName: 'نورا خالد',
+    ),
+    Expense(
       id: 'exp-3',
       description: 'فاتورة كهرباء',
       category: 'كهرباء',
@@ -563,7 +571,15 @@ List<Expense> seedExpenses() {
       description: 'حملة إعلانات إنستجرام',
       category: 'تسويق',
       amount: 150000,
-      date: yesterday(16, 0),
+      date: yesterday(18, 30),
+      enteredByName: 'أحمد حجازي',
+    ),
+    Expense(
+      id: 'exp-5',
+      description: 'إيجار المحل - الشهر الحالي',
+      category: 'إيجار',
+      amount: 900000,
+      date: today(10, 0).subtract(const Duration(days: 12)),
       enteredByName: 'أحمد حجازي',
     ),
   ];

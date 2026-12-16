@@ -108,6 +108,32 @@ void main() {
   );
 
   testWidgets(
+    'المصروفات renders at 1400x1000',
+    (WidgetTester tester) async {
+      await _loadFont();
+
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(BasarApp(services: _services()));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await _signIn(tester);
+      await tester.tap(find.text('المصروفات'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      await expectLater(
+        find.byType(BasarApp),
+        matchesGoldenFile('goldens/expenses_1400x1000.png'),
+      );
+    },
+    skip: true,
+  );
+
+  testWidgets(
     'إدارة اليومية renders at 1400x1000',
     (WidgetTester tester) async {
       await _loadFont();

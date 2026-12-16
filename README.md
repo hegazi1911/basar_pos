@@ -94,8 +94,11 @@ Breakpoints, so it also holds in a narrow browser:
    and thin row separators.
 6. **المشتريات** - every stock batch that came in, with supplier, model,
    category, count, total cost and date, plus the month's purchase total.
-7. **المصروفات** - category filter chips (تسويق، كهرباء، صيانة، إيجار، أخرى،
-   تصنيف جديد), إضافة مصروف, and the expenses table.
+7. **المصروفات** - one card with the title and subtitle on the right and a
+   solid إضافة مصروف button top-left, a filter row (تصنيفات المصروفات, then
+   الكل، إيجار، كهرباء، صيانة، تسويق، أخرى and a dashed تصنيف جديد chip), and a
+   plain table (البيان، التصنيف، المبلغ، التاريخ، بواسطة). Dates read
+   اليوم 10:12 ص / أمس 06:30 م / 4 ديسمبر.
 8. **إدخال المخزون** - batch form (المورد، الموديل، الفئة، الكمية، سعر الشراء،
    الخصم، الإجمالي), stock status with a progress bar per category and a
    low-stock warning, and أحدث دفعات الإدخال.
@@ -199,7 +202,7 @@ yet. The generated text is the real content a printer or a file will get.
 
 ## Visual check
 
-Two goldens: the dashboard and إدارة اليومية, both at 1400x1000.
+Three goldens at 1400x1000: the dashboard, المصروفات and إدارة اليومية.
 
 `test/golden_dashboard_test.dart` renders the dashboard at 1400x1000 with the
 bundled fonts loaded. It is skipped in a normal run because goldens depend on

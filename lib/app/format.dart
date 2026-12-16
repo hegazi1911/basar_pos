@@ -237,6 +237,22 @@ class Clock {
     return '$hour:$minute $suffix';
   }
 
+  /// "اليوم 10:12 ص", "أمس 06:30 م", or "12 يناير" for older dates.
+  static String listDate(DateTime value, {DateTime? now}) {
+    final DateTime today = now ?? DateTime.now();
+    final DateTime day = DateTime(value.year, value.month, value.day);
+    final DateTime startOfToday = DateTime(today.year, today.month, today.day);
+    final int difference = startOfToday.difference(day).inDays;
+
+    if (difference == 0) {
+      return 'اليوم ${time(value)}';
+    }
+    if (difference == 1) {
+      return 'أمس ${time(value)}';
+    }
+    return '${value.day} ${Labels.months[value.month - 1]}';
+  }
+
   /// صباحية / مسائية / ليلية, from the hour the shift started.
   static String shiftName(DateTime openedAt) {
     final int hour = openedAt.hour;

@@ -1,3 +1,5 @@
+import 'dart:ui' show PathMetric;
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_scope.dart';
@@ -7,6 +9,7 @@ import '../../app/widgets.dart';
 import '../../data/models/models.dart';
 import 'expense_dialog.dart';
 
+/// المصروفات: one card with the filter chips, the add button and the table.
 class ExpensesPage extends StatefulWidget {
   const ExpensesPage({super.key, this.autoOpenDialog = false});
 
@@ -20,7 +23,13 @@ class ExpensesPageState extends State<ExpensesPage> {
   Future<List<Expense>>? _expenses;
   bool _started = false;
   String _filter = 'الكل';
-  final List<String> _categories = List<String>.of(Labels.expenseCategories);
+  final List<String> _categories = <String>[
+    'إيجار',
+    'كهرباء',
+    'صيانة',
+    'تسويق',
+    'أخرى',
+  ];
 
   @override
   void didChangeDependencies() {
@@ -105,131 +114,236 @@ class ExpensesPageState extends State<ExpensesPage> {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'المصروفات',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'كل مصروفات الشهر في مكان واحد',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: addExpense,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('إضافة مصروف'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              ChoiceChip(
-                label: const Text('الكل'),
-                selected: _filter == 'الكل',
-                onSelected: (_) => setState(() => _filter = 'الكل'),
-              ),
-              for (final String category in _categories)
-                ChoiceChip(
-                  label: Text(category),
-                  selected: _filter == category,
-                  onSelected: (_) => setState(() => _filter = category),
-                ),
-              ActionChip(
-                avatar: const Icon(Icons.add, size: 16),
-                label: const Text('تصنيف جديد'),
-                onPressed: _addCategory,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          FutureBuilder<List<Expense>>(
-            future: _expenses,
-            builder: (
-              BuildContext context,
-              AsyncSnapshot<List<Expense>> snapshot,
-            ) {
-              final List<Expense> all = snapshot.data ?? const <Expense>[];
-              final List<Expense> visible = _filter == 'الكل'
-                  ? all
-                  : all
-                      .where((Expense expense) => expense.category == _filter)
-                      .toList(growable: false);
-              final int total = visible.fold<int>(
-                0,
-                (int sum, Expense expense) => sum + expense.amount,
-              );
+      padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
+      child: FutureBuilder<List<Expense>>(
+        future: _expenses,
+        builder: (
+          BuildContext context,
+          AsyncSnapshot<List<Expense>> snapshot,
+        ) {
+          final List<Expense> all = snapshot.data ?? const <Expense>[];
+          final List<Expense> visible = _filter == 'الكل'
+              ? all
+              : all
+                  .where((Expense expense) => expense.category == _filter)
+                  .toList(growable: false);
 
-              return SurfaceCard(
-                child: Column(
+          return SurfaceCard(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    SectionTitle(
-                      'سجل المصروفات',
-                      subtitle: '${visible.length} مصروف · '
-                          'الإجمالي ${Fmt.money(total)}',
-                    ),
-                    if (snapshot.connectionState == ConnectionState.waiting)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 20),
-                        child: LinearProgressIndicator(),
-                      )
-                    else if (visible.isEmpty)
-                      const EmptyState(
-                        icon: Icons.receipt_long_outlined,
-                        title: 'مفيش مصروفات في التصنيف ده',
-                      )
-                    else
-                      AppTable(
-                        headers: const <String>[
-                          'البيان',
-                          'التصنيف',
-                          'المبلغ',
-                          'التاريخ',
-                          'بواسطة',
-                        ],
-                        flexes: const <int>[4, 2, 2, 2, 2],
-                        rows: <List<Widget>>[
-                          for (final Expense expense in visible)
-                            <Widget>[
-                              Text(expense.description),
-                              StatusPill(
-                                label: expense.category,
-                                color: AppColors.primary,
-                              ),
-                              Text(
-                                Fmt.money(expense.amount),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Text(Fmt.date(expense.date)),
-                              Text(expense.enteredByName),
-                            ],
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'المصروفات',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'سجل ومتابعة المصروفات اليومية',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
                         ],
                       ),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton.icon(
+                      onPressed: addExpense,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 42),
+                      ),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('إضافة مصروف'),
+                    ),
                   ],
                 ),
-              );
-            },
-          ),
-        ],
+                const SizedBox(height: 18),
+                const Text(
+                  'تصنيفات المصروفات',
+                  style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    _filterChip('الكل'),
+                    for (final String category in _categories)
+                      _filterChip(category),
+                    _DashedChip(
+                      label: 'تصنيف جديد',
+                      onTap: _addCategory,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                if (snapshot.connectionState == ConnectionState.waiting)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: LinearProgressIndicator(minHeight: 2),
+                  )
+                else if (visible.isEmpty)
+                  const EmptyState(
+                    icon: Icons.receipt_long_outlined,
+                    title: 'مفيش مصروفات في التصنيف ده',
+                  )
+                else
+                  AppTable(
+                    headers: const <String>[
+                      'البيان',
+                      'التصنيف',
+                      'المبلغ',
+                      'التاريخ',
+                      'بواسطة',
+                    ],
+                    flexes: const <int>[4, 2, 2, 3, 2],
+                    rows: <List<Widget>>[
+                      for (final Expense expense in visible)
+                        <Widget>[
+                          Text(
+                            expense.description,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(expense.category),
+                          Text(
+                            Num2.withCurrency(expense.amount),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(Clock.listDate(expense.date)),
+                          Text(expense.enteredByName),
+                        ],
+                    ],
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
+
+  Widget _filterChip(String label) {
+    final bool selected = _filter == label;
+    return Material(
+      color: selected ? AppColors.primarySoft : Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: () => setState(() => _filter = label),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? AppColors.primary : AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The "تصنيف جديد" chip with a dashed outline.
+class _DashedChip extends StatelessWidget {
+  const _DashedChip({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _DashedBorderPainter(
+        color: AppColors.textMuted.withOpacity(0.6),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(Icons.add, size: 14, color: AppColors.textMuted),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+
+    final Path path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          const Radius.circular(20),
+        ),
+      );
+
+    for (final PathMetric metric in path.computeMetrics()) {
+      double distance = 0;
+      while (distance < metric.length) {
+        final double next = distance + 4;
+        canvas.drawPath(
+          metric.extractPath(distance, next.clamp(0, metric.length)),
+          paint,
+        );
+        distance = next + 3;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
