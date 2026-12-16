@@ -13,11 +13,23 @@ class AppServices {
     required this.auth,
     required this.catalog,
     required this.orders,
+    required this.expenses,
+    required this.staff,
+    required this.shifts,
+    required this.stock,
+    required this.prices,
+    required this.reports,
   });
 
   final AuthRepository auth;
   final CatalogRepository catalog;
   final OrdersRepository orders;
+  final ExpensesRepository expenses;
+  final StaffRepository staff;
+  final ShiftRepository shifts;
+  final StockRepository stock;
+  final PriceRepository prices;
+  final ReportsRepository reports;
 
   final SessionController session = SessionController();
 }

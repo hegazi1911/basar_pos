@@ -123,3 +123,67 @@ class Fmt {
     }
   }
 }
+
+/// Extra labels the tablet screens need.
+class Labels {
+  const Labels._();
+
+  static const List<String> expenseCategories = <String>[
+    'تسويق',
+    'كهرباء',
+    'صيانة',
+    'إيجار',
+    'أخرى',
+  ];
+
+  static const List<String> stockCategories = <String>[
+    'إطارات',
+    'عدسات',
+    'إكسسوارات',
+    'خدمات',
+  ];
+
+  static const List<String> priceClassifications = <String>[
+    'عدسات',
+    'إطارات',
+    'خدمات',
+    'إكسسوارات',
+  ];
+
+  static const List<String> months = <String>[
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+  ];
+
+  static String month(DateTime value) =>
+      '${months[value.month - 1]} ${value.year}';
+
+  static String paymentMethod(PaymentMethod method) =>
+      method == PaymentMethod.cash ? 'نقدى' : 'بطاقة';
+
+  static String shiftDuration(Duration duration) {
+    final int hours = duration.inHours;
+    final int minutes = duration.inMinutes % 60;
+    if (hours <= 0) {
+      return '$minutes دقيقة';
+    }
+    return '$hours س $minutes د';
+  }
+
+  /// "+ 1,250.00 ج.م" for money in, "- 900.00 ج.م" for money out.
+  static String signed(int piastres) {
+    final String sign = piastres >= 0 ? '+ ' : '- ';
+    final int value = piastres >= 0 ? piastres : -piastres;
+    return '$sign${Fmt.money(value)}';
+  }
+}

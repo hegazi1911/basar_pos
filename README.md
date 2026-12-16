@@ -1,102 +1,147 @@
 # basar_pos
 
-Point-of-sale app for an optical store (بصار). Flutter front end, Arabic-first
-UI, RTL. The data layer sits behind repository interfaces and runs on in-memory
-mock data; Supabase is wired in at the end, as one more implementation.
+Point-of-sale app for an optical store (بصار). Flutter, Arabic-first, RTL,
+built as a tablet/desktop web app. The data layer sits behind repository
+interfaces and runs on in-memory mock data; Supabase is wired in at the end as
+one more implementation.
 
-**Status: UI-first build, not run or tested.** There was no Flutter SDK on the
-machine that wrote this, so nothing here has been compiled or launched. The
-code is written to be conventional and readable; expect to fix small things on
-the first `flutter run`.
+**Status: UI build on mock data.** `flutter build web` succeeds and
+`flutter test` passes (three widget tests, including a phone-width pass that
+checks for layout overflows). The layout has not been looked at in a real
+browser yet, and nothing is connected to a database.
 
 ## Run it
 
 ```bash
 flutter pub get
-flutter run
+flutter run -d chrome
 ```
 
-No backend, no keys, no setup. Every screen has seeded data.
+Or build and serve the output:
+
+```bash
+flutter build web
+python3 -m http.server 8080 --directory build/web
+# then open http://localhost:8080
+```
+
+Sign in by picking one of the seeded staff accounts (mock login).
+
+## Layout
+
+- **Right-hand sidebar**: لوحة الإدارة، إنشاء طلب العميل، إدارة الوردية،
+  المصروفات، إدخال المخزون، إدارة الأسعار، فريق العمل، التقارير.
+- **Top bar**: shop name and branch, shift chip (الوردية مفتوحة / مقفولة),
+  تسجيل حضور / انصراف, the signed-in employee chip, sign out.
+- White cards on a light grey canvas, thin borders, soft shadows, dark green
+  primary (`#0F5C4C`).
+
+Breakpoints, so it also holds in a narrow browser:
+
+| width | behaviour |
+|---|---|
+| ≥ 1000 px | full sidebar with labels |
+| < 1000 px | sidebar collapses to a 76 px icon rail (labels on hover) |
+| ≥ 980 px | order screen: basket panel beside the form |
+| < 980 px | order screen: basket under the form |
+| ≥ 1100 px | four KPI cards per row (2 at ≥ 620, 1 below) |
+| ≥ 880 px | top bar shows the shift chip; employee name from 720 px |
+
+## Screens
+
+1. **لوحة الإدارة** - four KPI cards (صافى اليوم، إجمالى المصروفات، المحصّل،
+   عدد الأوردرات), a shift card (رصيد بداية الوردية، المحصّل في الوردية،
+   الرصيد المتوقع، إغلاق الوردية), أحدث العمليات with signed amounts, and
+   إجراءات سريعة.
+2. **إنشاء طلب العميل** - order number, three type cards (عدسات طبية /
+   نظارات / خدمة إصلاح), customer name and phone, the prescription table
+   (right and left eye × SPH, CYL, AXIS, ADD, PD), a frame grid with search
+   (name, code, price, stock state), repair fields, notes, and the basket
+   panel with quantities, discount, totals and إتمام الدفع.
+3. **إتمام الدفع** (dialog) - customer, total, amount paid, remaining, طريقة
+   الدفع (نقدى / بطاقة), receipt print and share toggles, confirm.
+4. **إدارة الوردية** - shifts table (الدور، الموظف، وقت البدء، عهدة البداية،
+   الرصيد المتوقع، الحالة) with إغلاق الوردية.
+5. **المصروفات** - category filter chips (تسويق، كهرباء، صيانة، إيجار، أخرى،
+   تصنيف جديد), إضافة مصروف, and the expenses table.
+6. **إدخال المخزون** - batch form (المورد، الموديل، الفئة، الكمية، سعر الشراء،
+   الخصم، الإجمالي), stock status with a progress bar per category and a
+   low-stock warning, and أحدث دفعات الإدخال.
+7. **إدارة الأسعار** - price table (البند، التصنيف، سعر البيع، آخر تحديث) and
+   إضافة بند وتسعيره.
+8. **فريق العمل** - table (الموظف، الدور، الراتب، الوردية، الحالة) and
+   إضافة موظف.
+9. **التقارير** - تقرير اليوم with a thermal-receipt export, الكشف الشهري
+   الشامل with a CSV export, and the monthly figures.
 
 ## How it is put together
 
 ```
-lib/main.dart                        app entry, Arabic locale, RTL, theme
-lib/app/app_scope.dart               AppServices + SessionController (InheritedWidget)
-lib/app/theme.dart                   colours, rounded inputs, button sizes
-lib/app/widgets.dart                 SurfaceCard, SectionTitle, StatusPill, EmptyState
+lib/main.dart                        entry, Arabic locale, RTL, theme
+lib/app/app_scope.dart               AppServices + SessionController
+lib/app/theme.dart                   palette and shared styles
+lib/app/widgets.dart                 SurfaceCard, SectionTitle, KpiCard,
+                                     AppTable, StatusPill, EmptyState
 lib/app/format.dart                  money (piastres), dates, Arabic labels
+lib/app/exports.dart                 receipt / daily report / CSV text builders
 
-lib/data/models/models.dart          Staff, CatalogItem, EyePrescription, Prescription,
-                                     OrderLine, RepairDetails, Order, SalesSummary
+lib/data/models/models.dart          Staff, CatalogItem, prescriptions, Order,
+                                     Expense, Shift, StockBatch, PriceEntry,
+                                     TransactionEntry, reports
 lib/data/repositories/repositories.dart
-                                     the contracts: AuthRepository, CatalogRepository,
-                                     OrdersRepository, plus OrderDraft / PaymentResult
-lib/data/mock/mock_data.dart         seeded staff, catalog and orders
-lib/data/mock/mock_repositories.dart the in-memory implementations
+                                     Auth, Catalog, Orders, Expenses, Staff,
+                                     Shift, Stock, Price, Reports contracts
+lib/data/mock/                       seeded data and in-memory implementations
 
-lib/features/auth/role_picker_page.dart   mock sign-in (pick a staff account)
-lib/features/home/home_shell.dart         tabs: orders / new order / supervisor
-lib/features/pos/pos_page.dart            the POS flow
-lib/features/pos/eye_fields.dart          SPH, CYL, AXIS, ADD, PD per eye
-lib/features/pos/frame_picker.dart        choose a frame model from stock
-lib/features/pos/line_items_card.dart     basket with quantity steppers
-lib/features/pos/payment_sheet.dart       pay in full / part / later
-lib/features/orders/orders_page.dart      order list
-lib/features/orders/order_detail_page.dart order detail, status, payment
-lib/features/supervisor/supervisor_page.dart today's numbers + every order
+lib/features/shell/                  sidebar, top bar, page routing
+lib/features/auth/                   mock sign-in
+lib/features/dashboard/              لوحة الإدارة
+lib/features/order/                  order screen, prescription table,
+                                     frame grid, basket, payment dialog
+lib/features/shifts/                 إدارة الوردية
+lib/features/expenses/               المصروفات + expense dialog
+lib/features/stock/                  إدخال المخزون
+lib/features/prices/                 إدارة الأسعار
+lib/features/team/                   فريق العمل
+lib/features/reports/                التقارير
 
-supabase/schema.sql                  reference schema for the wiring step (unused for now)
+supabase/schema.sql                  reference schema for the wiring step
+web/                                 Flutter web host page (lang="ar" dir="rtl")
 ```
 
-Money is an `int` of piastres (1 EGP = 100 piastres) everywhere, so totals never
-drift through floating point. `Fmt.money` formats it as `1,250.00 ج.م`.
-
-## Screens
-
-- **Sign in (mock).** Pick one of three seeded accounts: a supervisor and two
-  employees. This is the screen that becomes a real Supabase email/password form.
-- **Orders.** The list the repository returns for the signed-in person: their
-  own orders for an employee, every order for a supervisor. Tap for detail.
-- **New order (POS).** Customer name and phone; order type (عدسات طبية /
-  نضارة / تصليح); then:
-  - lenses: pick a lens type and fill SPH, CYL, AXIS, ADD, PD for each eye,
-    plus prescription notes;
-  - frames: pick a frame model from stock, with search;
-  - repair: glasses type, delivery date, fault, notes, plus a repair service;
-  then the basket (quantity, remove), a discount field, the total, and
-  **تحصيل** (take payment: full, part, or later) or **حفظ** (save unpaid).
-- **Order detail.** Items, prescription per eye, repair details, totals paid and
-  remaining, change status, take payment.
-- **Supervisor.** Today's sales, collected, order count, orders still open, and
-  every order in the store.
+Money is an `int` of piastres (1 EGP = 100 piastres) everywhere, so totals
+never drift through floating point. `Fmt.money` formats it as `1,250.00 ج.م`.
 
 ## What is mock
 
-Everything. `MockOrdersRepository`, `MockCatalogRepository` and
-`MockAuthRepository` keep state in memory for the life of the app process:
-orders you create appear in the list and disappear on restart, payments are not
-real, and the supervisor totals are computed from the seeded orders.
+Everything data-related. The mock repositories keep state in memory for the
+life of the page: a new order, expense, staff member, price row or stock batch
+shows up in the lists and the dashboard figures move, and all of it is gone on
+reload. Reports are computed from the same mock orders and expenses, so the
+numbers stay consistent with the tables.
 
-`MockOrdersRepository.listOrders` already enforces the role rule (own orders
-versus all orders), and `summaryForDay` computes the day's numbers, so the
-screens and the rule are both exercised before a backend exists.
+Receipt printing and sharing are not connected to a printer or a share sheet:
+both buttons put the receipt text on the clipboard and say so. The CSV export
+copies CSV text (with a BOM, so Excel opens the Arabic columns correctly)
+rather than downloading a file, because no file or share plugin is included
+yet. The generated text is the real content a printer or a file will get.
 
 ## Wiring Supabase later
 
-1. Run `supabase/schema.sql` on a Supabase project (it already has the tables,
-   triggers and row level security for staff, branches, shifts, orders,
-   order_items, lens_prescriptions, repairs, stock_items, frames, stock_batches,
-   price_records, expenses).
-2. Write `SupabaseAuthRepository`, `SupabaseCatalogRepository` and
-   `SupabaseOrdersRepository` implementing the same three interfaces.
-3. Pass them in `main()` where the mock ones are constructed today. No screen
+1. Run `supabase/schema.sql` on a Supabase project.
+2. Write Supabase implementations of the interfaces in
+   `lib/data/repositories/repositories.dart`.
+3. Pass them in `main()` where the mock ones are constructed. No screen
    changes: nothing above `lib/data` knows where the data comes from.
 4. `AuthRepository.accounts()` goes away; sign-in becomes email and password.
 
-## Not built yet
+## Notes for the next pass
 
-- Stock intake with CSV import, price management, staff, branches, shifts and
-  expenses screens, daily and monthly reports (the schema has the tables).
-- Receipt printing or sharing, offline queueing, barcode scanning.
-- Tests, and a first run on a phone.
+- `flutter analyze` is clean of errors and warnings; the remaining infos are
+  Flutter 3.50 deprecations (`package:flutter/material.dart` is deprecated in
+  favour of `package:material_ui/material_ui.dart`, and `withOpacity` in favour
+  of `withValues`). Worth one migration pass later, not now.
+- The prescription table takes signed numbers for SPH/CYL and a whole number
+  for AXIS; nothing validates ranges beyond that yet.
+- No offline handling, no printing plugin, no file download, no Arabic display
+  font (the system font is used).

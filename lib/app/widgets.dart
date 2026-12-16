@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// The rounded panel every block of content sits in.
+import 'theme.dart';
+
+/// White rounded card with a thin border and a soft shadow.
 class SurfaceCard extends StatelessWidget {
   const SurfaceCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(20),
     this.onTap,
     this.color,
   });
@@ -17,11 +19,10 @@ class SurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final BorderRadius radius = BorderRadius.circular(18);
+    final BorderRadius radius = BorderRadius.circular(16);
 
     return Material(
-      color: color ?? scheme.surface,
+      color: color ?? AppColors.surface,
       borderRadius: radius,
       child: InkWell(
         onTap: onTap,
@@ -29,9 +30,14 @@ class SurfaceCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: radius,
-            border: Border.all(
-              color: scheme.outlineVariant.withOpacity(0.6),
-            ),
+            border: Border.all(color: AppColors.border),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x0A16211E),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
           ),
           padding: padding,
           child: child,
@@ -42,24 +48,29 @@ class SurfaceCard extends StatelessWidget {
 }
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {super.key, this.trailing});
+  const SectionTitle(this.title, {super.key, this.trailing, this.subtitle});
 
   final String title;
+  final String? subtitle;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10, top: 4),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
           Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
+                if (subtitle != null) ...<Widget>[
+                  const SizedBox(height: 2),
+                  Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ],
             ),
           ),
           if (trailing != null) trailing!,
@@ -69,39 +80,194 @@ class SectionTitle extends StatelessWidget {
   }
 }
 
-/// A small coloured label, used for order status and payment state.
+/// A KPI block: label, big number, small icon in a soft square.
+class KpiCard extends StatelessWidget {
+  const KpiCard({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.accent = AppColors.primary,
+    this.footnote,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color accent;
+  final String? footnote;
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                height: 36,
+                width: 36,
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: accent),
+              ),
+              const Spacer(),
+              if (footnote != null)
+                Text(
+                  footnote!,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A simple table: header row, hairline separators, cells laid out with flex.
+class AppTable extends StatelessWidget {
+  const AppTable({
+    super.key,
+    required this.headers,
+    required this.rows,
+    this.flexes,
+    this.alignments,
+  });
+
+  final List<String> headers;
+  final List<List<Widget>> rows;
+  final List<int>? flexes;
+  final List<TextAlign>? alignments;
+
+  int _flex(int index) {
+    if (flexes != null && index < flexes!.length) {
+      return flexes![index];
+    }
+    return 1;
+  }
+
+  TextAlign _align(int index) {
+    if (alignments != null && index < alignments!.length) {
+      return alignments![index];
+    }
+    return TextAlign.start;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            children: <Widget>[
+              for (int i = 0; i < headers.length; i++)
+                Expanded(
+                  flex: _flex(i),
+                  child: Text(
+                    headers[i],
+                    textAlign: _align(i),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const Divider(height: 1, color: AppColors.border),
+        for (int r = 0; r < rows.length; r++) ...<Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              children: <Widget>[
+                for (int i = 0; i < rows[r].length; i++)
+                  Expanded(
+                    flex: _flex(i),
+                    child: Align(
+                      alignment: _align(i) == TextAlign.end
+                          ? AlignmentDirectional.centerEnd
+                          : AlignmentDirectional.centerStart,
+                      child: DefaultTextStyle.merge(
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textPrimary,
+                        ),
+                        child: rows[r][i],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (r != rows.length - 1)
+            const Divider(height: 1, color: AppColors.border),
+        ],
+      ],
+    );
+  }
+}
+
 class StatusPill extends StatelessWidget {
   const StatusPill({
     super.key,
     required this.label,
-    required this.color,
+    this.color = AppColors.primary,
     this.icon,
+    this.filled = false,
   });
 
   final String label;
   final Color color;
   final IconData? icon;
+  final bool filled;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: filled ? color : color.withOpacity(0.12),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (icon != null) ...<Widget>[
-            Icon(icon, size: 14, color: color),
+            Icon(icon, size: 13, color: filled ? Colors.white : color),
             const SizedBox(width: 4),
           ],
           Text(
             label,
             style: TextStyle(
-              color: color,
-              fontSize: 12,
+              color: filled ? Colors.white : color,
+              fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -125,30 +291,30 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(icon, size: 48, color: scheme.outline),
-            const SizedBox(height: 12),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 40, color: AppColors.textMuted),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          if (subtitle != null) ...<Widget>[
+            const SizedBox(height: 4),
             Text(
-              title,
+              subtitle!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            if (subtitle != null) ...<Widget>[
-              const SizedBox(height: 6),
-              Text(
-                subtitle!,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: scheme.outline),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textMuted,
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

@@ -75,6 +75,9 @@ abstract class OrdersRepository {
 
   Future<Order> createOrder(OrderDraft draft, {required Staff createdBy});
 
+  /// The number the next order will get, for the order screen header.
+  Future<int> nextOrderNo();
+
   Future<Order> updateStatus(String orderId, OrderStatus status);
 
   Future<Order> recordPayment(
@@ -84,4 +87,76 @@ abstract class OrdersRepository {
   });
 
   Future<SalesSummary> summaryForDay(DateTime day);
+}
+
+abstract class ExpensesRepository {
+  Future<List<Expense>> list({int limit = 50});
+
+  Future<Expense> add({
+    required String description,
+    required String category,
+    required int amount,
+    required Staff enteredBy,
+  });
+
+  Future<int> totalForDay(DateTime day);
+}
+
+abstract class StaffRepository {
+  Future<List<Staff>> list();
+
+  Future<Staff> add({
+    required String name,
+    required StaffRole role,
+    required int salary,
+    required String shift,
+  });
+}
+
+abstract class ReportsRepository {
+  /// Money in and out for one day, newest first.
+  Future<List<TransactionEntry>> recentTransactions({int limit = 8});
+
+  Future<DailyReport> dailyReport(DateTime day);
+
+  Future<MonthlySummary> monthlySummary(DateTime month);
+}
+
+abstract class ShiftRepository {
+  Future<Shift> currentShift();
+
+  /// Past and current shifts, newest first.
+  Future<List<Shift>> history({int limit = 10});
+
+  Future<Shift> openShift({
+    required int openingCash,
+    required Staff openedBy,
+  });
+
+  Future<Shift> closeShift();
+}
+
+abstract class StockRepository {
+  Future<List<StockLevel>> levels();
+
+  Future<List<StockBatch>> batches({int limit = 10});
+
+  Future<StockBatch> addBatch({
+    required String supplier,
+    required String model,
+    required String category,
+    required int quantity,
+    required int unitCost,
+    required int discount,
+  });
+}
+
+abstract class PriceRepository {
+  Future<List<PriceEntry>> list();
+
+  Future<PriceEntry> add({
+    required String classification,
+    required String name,
+    required int salePrice,
+  });
 }

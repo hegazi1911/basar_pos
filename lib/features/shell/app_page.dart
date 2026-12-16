@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+
+/// Every screen the sidebar can open.
+enum AppPage {
+  dashboard,
+  order,
+  shifts,
+  expenses,
+  stock,
+  prices,
+  team,
+  reports,
+}
+
+class NavItem {
+  const NavItem(this.page, this.label, this.icon);
+
+  final AppPage page;
+  final String label;
+  final IconData icon;
+}
+
+const List<NavItem> navItems = <NavItem>[
+  NavItem(AppPage.dashboard, 'لوحة الإدارة', Icons.dashboard_outlined),
+  NavItem(AppPage.order, 'إنشاء طلب العميل', Icons.point_of_sale_outlined),
+  NavItem(AppPage.shifts, 'إدارة الوردية', Icons.schedule_outlined),
+  NavItem(AppPage.expenses, 'المصروفات', Icons.receipt_long_outlined),
+  NavItem(AppPage.stock, 'إدخال المخزون', Icons.inventory_2_outlined),
+  NavItem(AppPage.prices, 'إدارة الأسعار', Icons.sell_outlined),
+  NavItem(AppPage.team, 'فريق العمل', Icons.groups_outlined),
+  NavItem(AppPage.reports, 'التقارير', Icons.bar_chart_outlined),
+];
+
+String pageTitle(AppPage page) {
+  for (final NavItem item in navItems) {
+    if (item.page == page) {
+      return item.label;
+    }
+  }
+  return '';
+}

@@ -93,6 +93,12 @@ class MockOrdersRepository implements OrdersRepository {
   }
 
   @override
+  Future<int> nextOrderNo() async {
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    return _nextOrderNo;
+  }
+
+  @override
   Future<Order> getOrder(String orderId) async {
     await Future<void>.delayed(const Duration(milliseconds: 120));
     return _orders.firstWhere((Order order) => order.id == orderId);

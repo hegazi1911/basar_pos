@@ -1,11 +1,11 @@
 {
-    "name": "basar_pos",
-    "short_name": "basar_pos",
+    "name": "بصار - نقطة بيع النظارات",
+    "short_name": "بصار",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F4F6F5",
+    "theme_color": "#0F5C4C",
+    "description": "نقطة بيع محل نظارات",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

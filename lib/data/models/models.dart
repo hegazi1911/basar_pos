@@ -15,6 +15,8 @@ enum EyeSide { right, left }
 
 enum CatalogKind { lens, frame, repairService, accessory }
 
+enum PaymentMethod { cash, card }
+
 class Staff {
   const Staff({
     required this.id,
@@ -22,6 +24,8 @@ class Staff {
     required this.role,
     required this.branchName,
     required this.shift,
+    this.salary = 0,
+    this.isActive = true,
   });
 
   final String id;
@@ -29,6 +33,10 @@ class Staff {
   final StaffRole role;
   final String branchName;
   final String shift;
+
+  /// Monthly salary in piastres.
+  final int salary;
+  final bool isActive;
 
   bool get isSupervisor => role == StaffRole.supervisor;
 }
@@ -279,4 +287,183 @@ class SalesSummary {
   final int pendingCount;
 
   int get averageOrder => orderCount == 0 ? 0 : revenue ~/ orderCount;
+}
+
+/// A shop expense: rent, electricity, marketing, maintenance, or other.
+class Expense {
+  const Expense({
+    required this.id,
+    required this.description,
+    required this.category,
+    required this.amount,
+    required this.date,
+    required this.enteredByName,
+  });
+
+  final String id;
+  final String description;
+  final String category;
+
+  /// Amount in piastres.
+  final int amount;
+  final DateTime date;
+  final String enteredByName;
+}
+
+/// The cash drawer for one shift.
+class Shift {
+  const Shift({
+    required this.id,
+    required this.openedAt,
+    required this.openingCash,
+    required this.collectedCash,
+    required this.isOpen,
+    required this.openedByName,
+    this.sessionNo = 1,
+    this.closedAt,
+  });
+
+  final String id;
+  final DateTime openedAt;
+  final DateTime? closedAt;
+
+  /// Both in piastres.
+  final int openingCash;
+  final int collectedCash;
+  final bool isOpen;
+  final String openedByName;
+
+  /// Which shift of the day this is: الدور in the shifts table.
+  final int sessionNo;
+
+  /// What should be in the drawer now.
+  int get expectedBalance => openingCash + collectedCash;
+
+  Duration get duration =>
+      (closedAt ?? DateTime.now()).difference(openedAt);
+}
+
+/// One row of "أحدث العمليات": money in from an order, money out from an
+/// expense.
+class TransactionEntry {
+  const TransactionEntry({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    required this.at,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+
+  /// Signed, in piastres: positive is money in, negative is money out.
+  final int amount;
+  final DateTime at;
+
+  bool get isIncome => amount >= 0;
+}
+
+class MonthlySummary {
+  const MonthlySummary({
+    required this.revenue,
+    required this.expenses,
+    required this.orderCount,
+  });
+
+  final int revenue;
+  final int expenses;
+  final int orderCount;
+
+  int get profit => revenue - expenses;
+}
+
+/// The numbers behind one day's report.
+class DailyReport {
+  const DailyReport({
+    required this.day,
+    required this.revenue,
+    required this.collected,
+    required this.expenses,
+    required this.orderCount,
+    required this.entries,
+  });
+
+  final DateTime day;
+  final int revenue;
+  final int collected;
+  final int expenses;
+  final int orderCount;
+  final List<TransactionEntry> entries;
+}
+
+/// One delivery of stock added to the shop.
+class StockBatch {
+  const StockBatch({
+    required this.id,
+    required this.batchNo,
+    required this.supplier,
+    required this.model,
+    required this.category,
+    required this.itemCount,
+    required this.totalCost,
+    required this.receivedAt,
+  });
+
+  final String id;
+  final String batchNo;
+  final String supplier;
+  final String model;
+  final String category;
+  final int itemCount;
+
+  /// Total paid for the batch, in piastres, after any discount.
+  final int totalCost;
+  final DateTime receivedAt;
+}
+
+/// How much stock one category holds, for the progress bars and the low-stock
+/// warning.
+class StockLevel {
+  const StockLevel({
+    required this.category,
+    required this.quantity,
+    required this.capacity,
+    required this.lowThreshold,
+  });
+
+  final String category;
+  final int quantity;
+  final int capacity;
+  final int lowThreshold;
+
+  bool get isLow => quantity <= lowThreshold;
+
+  double get ratio {
+    if (capacity <= 0) {
+      return 0;
+    }
+    final double value = quantity / capacity;
+    return value > 1 ? 1 : value;
+  }
+}
+
+/// One row of the price list.
+class PriceEntry {
+  const PriceEntry({
+    required this.id,
+    required this.classification,
+    required this.name,
+    required this.salePrice,
+    required this.updatedAt,
+  });
+
+  final String id;
+
+  /// الفئة: عدسات، إطارات، خدمات، إكسسوارات.
+  final String classification;
+  final String name;
+  final int salePrice;
+  final DateTime updatedAt;
 }

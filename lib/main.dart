@@ -3,17 +3,27 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app/app_scope.dart';
 import 'app/theme.dart';
+import 'data/mock/mock_extra_repositories.dart';
 import 'data/mock/mock_repositories.dart';
 import 'features/auth/role_picker_page.dart';
-import 'features/home/home_shell.dart';
+import 'features/shell/app_shell.dart';
 
 void main() {
+  final MockOrdersRepository orders = MockOrdersRepository();
+  final MockExpensesRepository expenses = MockExpensesRepository();
+
   runApp(
     BasarApp(
       services: AppServices(
         auth: MockAuthRepository(),
         catalog: MockCatalogRepository(),
-        orders: MockOrdersRepository(),
+        orders: orders,
+        expenses: expenses,
+        staff: MockStaffRepository(),
+        shifts: MockShiftRepository(),
+        stock: MockStockRepository(),
+        prices: MockPriceRepository(),
+        reports: MockReportsRepository(orders: orders, expenses: expenses),
       ),
     ),
   );
@@ -49,7 +59,6 @@ class BasarApp extends StatelessWidget {
   }
 }
 
-/// Shows the mock sign-in until someone is signed in, then the app shell.
 class _Root extends StatelessWidget {
   const _Root();
 
@@ -62,7 +71,7 @@ class _Root extends StatelessWidget {
         if (!services.session.isSignedIn) {
           return const RolePickerPage();
         }
-        return const HomeShell();
+        return const AppShell();
       },
     );
   }

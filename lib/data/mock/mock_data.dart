@@ -10,6 +10,7 @@ const List<Staff> mockStaff = <Staff>[
     role: StaffRole.supervisor,
     branchName: 'فرع سموحة',
     shift: '5 م - 1 ص',
+    salary: 1200000,
   ),
   Staff(
     id: 'staff-2',
@@ -17,6 +18,7 @@ const List<Staff> mockStaff = <Staff>[
     role: StaffRole.employee,
     branchName: 'فرع سموحة',
     shift: '11 ص - 7 م',
+    salary: 650000,
   ),
   Staff(
     id: 'staff-3',
@@ -24,6 +26,24 @@ const List<Staff> mockStaff = <Staff>[
     role: StaffRole.employee,
     branchName: 'فرع سموحة',
     shift: '5 م - 1 ص',
+    salary: 600000,
+  ),
+  Staff(
+    id: 'staff-4',
+    name: 'سارة إبراهيم',
+    role: StaffRole.employee,
+    branchName: 'فرع سموحة',
+    shift: '11 ص - 7 م',
+    salary: 580000,
+  ),
+  Staff(
+    id: 'staff-5',
+    name: 'عمرو صبحي',
+    role: StaffRole.employee,
+    branchName: 'فرع سموحة',
+    shift: '2 م - 10 م',
+    salary: 550000,
+    isActive: false,
   ),
 ];
 
@@ -131,6 +151,72 @@ const List<CatalogItem> mockCatalog = <CatalogItem>[
     color: 'وردي',
     salePrice: 265000,
     quantity: 1,
+  ),
+  CatalogItem(
+    id: 'frame-7',
+    code: 'FR-1007',
+    name: 'إطار رجالي مربع',
+    kind: CatalogKind.frame,
+    category: 'إطارات',
+    brand: 'Oakley',
+    color: 'رمادي',
+    salePrice: 245000,
+    quantity: 3,
+  ),
+  CatalogItem(
+    id: 'frame-8',
+    code: 'FR-1008',
+    name: 'إطار حريمي كات آي',
+    kind: CatalogKind.frame,
+    category: 'إطارات',
+    brand: 'Dolce',
+    color: 'أسود',
+    salePrice: 198000,
+    quantity: 5,
+  ),
+  CatalogItem(
+    id: 'frame-9',
+    code: 'FR-1009',
+    name: 'إطار شمس حريمي',
+    kind: CatalogKind.frame,
+    category: 'إطارات شمس',
+    brand: 'Guess',
+    color: 'بيج',
+    salePrice: 175000,
+    quantity: 2,
+  ),
+  CatalogItem(
+    id: 'frame-10',
+    code: 'FR-1010',
+    name: 'إطار أطفال بلاستيك',
+    kind: CatalogKind.frame,
+    category: 'إطارات',
+    brand: 'Kids Flex',
+    color: 'أخضر',
+    salePrice: 75000,
+    quantity: 7,
+  ),
+  CatalogItem(
+    id: 'frame-11',
+    code: 'FR-1011',
+    name: 'إطار تايتانيوم بيضاوي',
+    kind: CatalogKind.frame,
+    category: 'إطارات',
+    brand: 'Silhouette',
+    color: 'أسود',
+    salePrice: 295000,
+    quantity: 0,
+  ),
+  CatalogItem(
+    id: 'frame-12',
+    code: 'FR-1012',
+    name: 'إطار رجالي نصف إطار',
+    kind: CatalogKind.frame,
+    category: 'إطارات',
+    brand: 'Police',
+    color: 'فضي',
+    salePrice: 165000,
+    quantity: 4,
   ),
   // Repair services
   CatalogItem(
@@ -334,6 +420,215 @@ List<Order> seedOrders() {
       createdAt: at(2, 16, 25),
       createdById: 'staff-2',
       createdByName: 'مصطفى كامل',
+    ),
+  ];
+}
+
+/// Seeded expenses for the month.
+List<Expense> seedExpenses() {
+  final DateTime now = DateTime.now();
+  return <Expense>[
+    Expense(
+      id: 'exp-1',
+      description: 'حملة إعلانات إنستجرام',
+      category: 'تسويق',
+      amount: 150000,
+      date: now.subtract(const Duration(hours: 3)),
+      enteredByName: 'أحمد حجازي',
+    ),
+    Expense(
+      id: 'exp-2',
+      description: 'فاتورة كهرباء الشهر',
+      category: 'كهرباء',
+      amount: 285000,
+      date: now.subtract(const Duration(days: 1, hours: 4)),
+      enteredByName: 'أحمد حجازي',
+    ),
+    Expense(
+      id: 'exp-3',
+      description: 'صيانة جهاز قياس النظر',
+      category: 'صيانة',
+      amount: 90000,
+      date: now.subtract(const Duration(days: 2)),
+      enteredByName: 'نور الهدى',
+    ),
+    Expense(
+      id: 'exp-4',
+      description: 'إيجار المحل - الشهر الحالي',
+      category: 'إيجار',
+      amount: 900000,
+      date: now.subtract(const Duration(days: 5)),
+      enteredByName: 'أحمد حجازي',
+    ),
+    Expense(
+      id: 'exp-5',
+      description: 'أكياس وعلب تغليف',
+      category: 'أخرى',
+      amount: 45000,
+      date: now.subtract(const Duration(days: 6)),
+      enteredByName: 'مصطفى كامل',
+    ),
+  ];
+}
+
+/// Two past shifts and the open one.
+List<Shift> seedShifts() {
+  final DateTime now = DateTime.now();
+  final DateTime todayOpen = DateTime(now.year, now.month, now.day, 11);
+  return <Shift>[
+    Shift(
+      id: 'shift-3',
+      openedAt: todayOpen,
+      openingCash: 50000,
+      collectedCash: 310000,
+      isOpen: true,
+      openedByName: 'مصطفى كامل',
+      sessionNo: 3,
+    ),
+    Shift(
+      id: 'shift-2',
+      openedAt: todayOpen.subtract(const Duration(hours: 12)),
+      closedAt: todayOpen.subtract(const Duration(minutes: 20)),
+      openingCash: 50000,
+      collectedCash: 425000,
+      isOpen: false,
+      openedByName: 'نور الهدى',
+      sessionNo: 2,
+    ),
+    Shift(
+      id: 'shift-1',
+      openedAt: todayOpen.subtract(const Duration(days: 1, hours: 12)),
+      closedAt: todayOpen.subtract(const Duration(days: 1, minutes: 15)),
+      openingCash: 50000,
+      collectedCash: 268000,
+      isOpen: false,
+      openedByName: 'مصطفى كامل',
+      sessionNo: 1,
+    ),
+  ];
+}
+
+const List<StockLevel> mockStockLevels = <StockLevel>[
+  StockLevel(
+    category: 'إطارات',
+    quantity: 38,
+    capacity: 60,
+    lowThreshold: 12,
+  ),
+  StockLevel(
+    category: 'عدسات',
+    quantity: 54,
+    capacity: 80,
+    lowThreshold: 15,
+  ),
+  StockLevel(
+    category: 'إكسسوارات',
+    quantity: 9,
+    capacity: 40,
+    lowThreshold: 10,
+  ),
+  StockLevel(
+    category: 'خدمات',
+    quantity: 22,
+    capacity: 30,
+    lowThreshold: 5,
+  ),
+];
+
+List<StockBatch> seedBatches() {
+  final DateTime now = DateTime.now();
+  return <StockBatch>[
+    StockBatch(
+      id: 'batch-3',
+      batchNo: 'B-1043',
+      supplier: 'النيل للبصريات',
+      model: 'Ray Ban RB2140',
+      category: 'إطارات',
+      itemCount: 12,
+      totalCost: 1440000,
+      receivedAt: now.subtract(const Duration(hours: 5)),
+    ),
+    StockBatch(
+      id: 'batch-2',
+      batchNo: 'B-1042',
+      supplier: 'ميديكا لينز',
+      model: 'عدسات بلو كت 1.56',
+      category: 'عدسات',
+      itemCount: 40,
+      totalCost: 980000,
+      receivedAt: now.subtract(const Duration(days: 2)),
+    ),
+    StockBatch(
+      id: 'batch-1',
+      batchNo: 'B-1041',
+      supplier: 'أوبتكال جروب',
+      model: 'إطارات أطفال مرنة',
+      category: 'إطارات',
+      itemCount: 20,
+      totalCost: 620000,
+      receivedAt: now.subtract(const Duration(days: 4)),
+    ),
+  ];
+}
+
+List<PriceEntry> seedPrices() {
+  final DateTime now = DateTime.now();
+  return <PriceEntry>[
+    PriceEntry(
+      id: 'price-1',
+      classification: 'عدسات',
+      name: 'عدسة سنجل فيجن',
+      salePrice: 45000,
+      updatedAt: now.subtract(const Duration(days: 1)),
+    ),
+    PriceEntry(
+      id: 'price-2',
+      classification: 'عدسات',
+      name: 'عدسة بلو كت',
+      salePrice: 65000,
+      updatedAt: now.subtract(const Duration(days: 1)),
+    ),
+    PriceEntry(
+      id: 'price-3',
+      classification: 'عدسات',
+      name: 'عدسة بروجريسيف',
+      salePrice: 125000,
+      updatedAt: now.subtract(const Duration(days: 3)),
+    ),
+    PriceEntry(
+      id: 'price-4',
+      classification: 'إطارات',
+      name: 'إطار رجالي كلاسيك',
+      salePrice: 185000,
+      updatedAt: now.subtract(const Duration(days: 6)),
+    ),
+    PriceEntry(
+      id: 'price-5',
+      classification: 'إطارات',
+      name: 'إطار حريمي نحيف',
+      salePrice: 145000,
+      updatedAt: now.subtract(const Duration(days: 6)),
+    ),
+    PriceEntry(
+      id: 'price-6',
+      classification: 'خدمات',
+      name: 'تركيب عدسة',
+      salePrice: 15000,
+      updatedAt: now.subtract(const Duration(days: 10)),
+    ),
+    PriceEntry(
+      id: 'price-7',
+      classification: 'خدمات',
+      name: 'لحام / إصلاح إطار',
+      salePrice: 25000,
+      updatedAt: now.subtract(const Duration(days: 10)),
+    ),
+    PriceEntry(
+      id: 'price-8',
+      classification: 'إكسسوارات',
+      name: 'جراب نضارة',
+      salePrice: 12000,
+      updatedAt: now.subtract(const Duration(days: 12)),
     ),
   ];
 }
