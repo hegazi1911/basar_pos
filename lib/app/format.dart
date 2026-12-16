@@ -168,6 +168,10 @@ class Labels {
   static String month(DateTime value) =>
       '${months[value.month - 1]} ${value.year}';
 
+  /// "16 ديسمبر 2026", Latin digits.
+  static String longDate(DateTime value) =>
+      '${value.day} ${months[value.month - 1]} ${value.year}';
+
   static String paymentMethod(PaymentMethod method) =>
       method == PaymentMethod.cash ? 'نقدى' : 'بطاقة';
 
@@ -180,10 +184,68 @@ class Labels {
     return '$hours س $minutes د';
   }
 
-  /// "+ 1,250.00 ج.م" for money in, "- 900.00 ج.م" for money out.
+  /// "+ 1,250 ج.م" for money in, "- 900 ج.م" for money out.
   static String signed(int piastres) {
-    final String sign = piastres >= 0 ? '+ ' : '- ';
+    final String sign = piastres >= 0 ? '+' : '-';
     final int value = piastres >= 0 ? piastres : -piastres;
-    return '$sign${Fmt.money(value)}';
+    return '$sign${Num2.withCurrency(value)}';
+  }
+}
+
+/// Numbers for the design: Latin digits, thousands separators, no decimals
+/// when the amount is a whole number of pounds.
+class Num2 {
+  const Num2._();
+
+  static String pounds(int piastres) {
+    final int value = piastres < 0 ? -piastres : piastres;
+    final int whole = value ~/ 100;
+    final int cents = value % 100;
+    final String grouped = _group('$whole');
+    final String body =
+        cents == 0 ? grouped : '$grouped.${cents.toString().padLeft(2, '0')}';
+    return '${piastres < 0 ? '-' : ''}$body';
+  }
+
+  static String withCurrency(int piastres) => '${pounds(piastres)} ج.م';
+
+  static String count(int value) => _group('$value');
+
+  static String _group(String digits) {
+    final StringBuffer buffer = StringBuffer();
+    for (int i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) {
+        buffer.write(',');
+      }
+      buffer.write(digits[i]);
+    }
+    return buffer.toString();
+  }
+}
+
+/// Clock and shift wording used on the dashboard.
+class Clock {
+  const Clock._();
+
+  /// "09:00 ص" / "05:30 م", Latin digits.
+  static String time(DateTime value) {
+    final int hour24 = value.hour;
+    final int hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
+    final String suffix = hour24 < 12 ? 'ص' : 'م';
+    final String hour = hour12.toString().padLeft(2, '0');
+    final String minute = value.minute.toString().padLeft(2, '0');
+    return '$hour:$minute $suffix';
+  }
+
+  /// صباحية / مسائية / ليلية, from the hour the shift started.
+  static String shiftName(DateTime openedAt) {
+    final int hour = openedAt.hour;
+    if (hour >= 5 && hour < 12) {
+      return 'صباحية';
+    }
+    if (hour >= 12 && hour < 18) {
+      return 'مسائية';
+    }
+    return 'ليلية';
   }
 }

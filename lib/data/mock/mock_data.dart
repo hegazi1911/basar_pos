@@ -474,13 +474,13 @@ List<Expense> seedExpenses() {
 /// Two past shifts and the open one.
 List<Shift> seedShifts() {
   final DateTime now = DateTime.now();
-  final DateTime todayOpen = DateTime(now.year, now.month, now.day, 11);
+  final DateTime todayOpen = DateTime(now.year, now.month, now.day, 9);
   return <Shift>[
     Shift(
       id: 'shift-3',
       openedAt: todayOpen,
-      openingCash: 50000,
-      collectedCash: 310000,
+      openingCash: 300000,
+      collectedCash: 1324000,
       isOpen: true,
       openedByName: 'مصطفى كامل',
       sessionNo: 3,

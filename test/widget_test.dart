@@ -63,7 +63,7 @@ void main() {
     await _signIn(tester, 'مشرف الفرع');
 
     expect(find.text('لوحة الإدارة'), findsWidgets);
-    expect(find.text('الوردية'), findsWidgets);
+    expect(find.text('إدارة الوردية'), findsWidgets);
     expect(find.text('إجراءات سريعة'), findsWidgets);
     expect(tester.takeException(), isNull);
   });

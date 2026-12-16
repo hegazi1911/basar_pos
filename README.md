@@ -30,12 +30,24 @@ digits. The PIN is not checked yet: four digits sign you in as the first seeded
 account for that role, and "أدخل رمز الدخول التجريبي" opens the account list to
 pick a specific one.
 
+## Font and numbers
+
+The app uses **IBM Plex Sans Arabic**, bundled as four weights under
+`assets/fonts/` and declared in `pubspec.yaml`, so the web build never fetches a
+font from the network. It is the default family and is set on the theme text
+styles. Numbers are Latin digits with thousands separators (`18,420`), never
+Arabic-Indic digits: `Num2.pounds` / `Num2.withCurrency` do the formatting for
+the dashboard and the tables, `Fmt.money` keeps the two-decimal form for
+receipts and line items.
+
 ## Layout
 
 - **Right-hand sidebar**: لوحة الإدارة، إنشاء طلب العميل، إدارة الوردية،
   المصروفات، إدخال المخزون، إدارة الأسعار، فريق العمل، التقارير.
-- **Top bar**: shop name and branch, shift chip (الوردية مفتوحة / مقفولة),
-  تسجيل حضور / انصراف, the signed-in employee chip, sign out.
+- **Top bar**: بصار with the page name under it, the date, the shift pill
+  (الوردية مفتوحة / مقفولة) and the outlined تسجيل الحضور button.
+- **Sidebar bottom**: the signed-in employee with their role and the sign-out
+  arrow.
 - White cards on a light grey canvas, thin borders, soft shadows, dark green
   primary (`#0F5C4C`).
 
@@ -48,7 +60,8 @@ Breakpoints, so it also holds in a narrow browser:
 | ≥ 980 px | order screen: basket panel beside the form |
 | < 980 px | order screen: basket under the form |
 | ≥ 1100 px | four KPI cards per row (2 at ≥ 620, 1 below) |
-| ≥ 880 px | top bar shows the shift chip; employee name from 720 px |
+| ≥ 760 px | top bar adds the date next to the shop block |
+| < 520 px | top bar shows the shift chip as a dot only |
 
 ## Screens
 
@@ -57,10 +70,15 @@ Breakpoints, so it also holds in a narrow browser:
    left with the two role cards, four PIN boxes, the numeric keypad and the
    account picker. Below 980 px the green panel collapses and the card fills
    the screen.
-1. **لوحة الإدارة** - four KPI cards (صافى اليوم، إجمالى المصروفات، المحصّل،
-   عدد الأوردرات), a shift card (رصيد بداية الوردية، المحصّل في الوردية،
-   الرصيد المتوقع، إغلاق الوردية), أحدث العمليات with signed amounts, and
-   إجراءات سريعة.
+1. **لوحة الإدارة / نظرة عامة** - page heading, four KPI cards in a row
+   (صافى اليوم، إجمالى المصروفات، المحصّل، عدد الأوردرات) each with a tinted
+   round icon, the label, the big number with a smaller ج.م suffix and a grey
+   caption; then a 45/55 row with إدارة الوردية on the right (clock in a
+   circle, الوردية صباحية · بدأت 09:00 ص, two light boxes for رصيد بداية
+   الوردية and الرصيد المتوقع, and a red-tinted إغلاق الوردية) and أحدث
+   العمليات on the left (status dot, label, time, signed amount); then
+   إجراءات سريعة with five shortcuts: المشتريات، إدخال المخزون، إدارة المصروفات،
+   فريق العمل، التقارير.
 2. **إنشاء طلب العميل** - order number, three type cards (عدسات طبية /
    نظارات / خدمة إصلاح), customer name and phone, the prescription table
    (right and left eye × SPH, CYL, AXIS, ADD, PD), a frame grid with search
@@ -70,16 +88,18 @@ Breakpoints, so it also holds in a narrow browser:
    الدفع (نقدى / بطاقة), receipt print and share toggles, confirm.
 4. **إدارة الوردية** - shifts table (الدور، الموظف، وقت البدء، عهدة البداية،
    الرصيد المتوقع، الحالة) with إغلاق الوردية.
-5. **المصروفات** - category filter chips (تسويق، كهرباء، صيانة، إيجار، أخرى،
+5. **المشتريات** - every stock batch that came in, with supplier, model,
+   category, count, total cost and date, plus the month's purchase total.
+6. **المصروفات** - category filter chips (تسويق، كهرباء، صيانة، إيجار، أخرى،
    تصنيف جديد), إضافة مصروف, and the expenses table.
-6. **إدخال المخزون** - batch form (المورد، الموديل، الفئة، الكمية، سعر الشراء،
+7. **إدخال المخزون** - batch form (المورد، الموديل، الفئة، الكمية، سعر الشراء،
    الخصم، الإجمالي), stock status with a progress bar per category and a
    low-stock warning, and أحدث دفعات الإدخال.
-7. **إدارة الأسعار** - price table (البند، التصنيف، سعر البيع، آخر تحديث) and
+8. **إدارة الأسعار** - price table (البند، التصنيف، سعر البيع، آخر تحديث) and
    إضافة بند وتسعيره.
-8. **فريق العمل** - table (الموظف، الدور، الراتب، الوردية، الحالة) and
+9. **فريق العمل** - table (الموظف، الدور، الراتب، الوردية، الحالة) and
    إضافة موظف.
-9. **التقارير** - تقرير اليوم with a thermal-receipt export, الكشف الشهري
+10. **التقارير** - تقرير اليوم with a thermal-receipt export, الكشف الشهري
    الشامل with a CSV export, and the monthly figures.
 
 ## How it is put together
@@ -142,6 +162,17 @@ yet. The generated text is the real content a printer or a file will get.
 3. Pass them in `main()` where the mock ones are constructed. No screen
    changes: nothing above `lib/data` knows where the data comes from.
 4. `AuthRepository.accounts()` goes away; sign-in becomes email and password.
+
+## Visual check
+
+`test/golden_dashboard_test.dart` renders the dashboard at 1400x1000 with the
+bundled fonts loaded. It is skipped in a normal run because goldens depend on
+the platform's text rendering. To regenerate the image:
+
+```bash
+flutter test --update-goldens --run-skipped test/golden_dashboard_test.dart
+# then look at test/goldens/dashboard_1400x1000.png
+```
 
 ## Notes for the next pass
 

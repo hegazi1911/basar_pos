@@ -1,0 +1,105 @@
+// Renders the dashboard to a PNG so the layout can be checked against the
+// design. It is skipped in a normal `flutter test` run because golden images
+// are sensitive to the platform's text rendering.
+//
+// Regenerate with:
+//   flutter test --update-goldens test/golden_dashboard_test.dart
+//
+// and then look at test/goldens/dashboard_1400x1000.png.
+
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' show Size;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:basar_pos/app/app_scope.dart';
+import 'package:basar_pos/data/mock/mock_extra_repositories.dart';
+import 'package:basar_pos/data/mock/mock_repositories.dart';
+import 'package:basar_pos/main.dart';
+
+AppServices _services() {
+  final MockOrdersRepository orders = MockOrdersRepository();
+  final MockExpensesRepository expenses = MockExpensesRepository();
+  return AppServices(
+    auth: MockAuthRepository(),
+    catalog: MockCatalogRepository(),
+    orders: orders,
+    expenses: expenses,
+    staff: MockStaffRepository(),
+    shifts: MockShiftRepository(),
+    stock: MockStockRepository(),
+    prices: MockPriceRepository(),
+    reports: MockReportsRepository(orders: orders, expenses: expenses),
+  );
+}
+
+Future<void> _loadFont() async {
+  final FontLoader loader = FontLoader('IBM Plex Sans Arabic');
+  for (final String weight in <String>[
+    'Regular',
+    'Medium',
+    'SemiBold',
+    'Bold',
+  ]) {
+    final File file =
+        File('assets/fonts/IBMPlexSansArabic-$weight.ttf');
+    loader.addFont(
+      Future<ByteData>.value(
+        ByteData.sublistView(Uint8List.fromList(file.readAsBytesSync())),
+      ),
+    );
+  }
+  await loader.load();
+
+  // The Material icon font, so the icons show up in the render too.
+  final Directory icons = Directory(
+    '/tmp/sdk/flutter/bin/cache/artifacts/material_fonts',
+  );
+  if (icons.existsSync()) {
+    final FontLoader iconLoader = FontLoader('MaterialIcons');
+    iconLoader.addFont(
+      Future<ByteData>.value(
+        ByteData.sublistView(
+          Uint8List.fromList(
+            File('${icons.path}/MaterialIcons-Regular.otf').readAsBytesSync(),
+          ),
+        ),
+      ),
+    );
+    await iconLoader.load();
+  }
+}
+
+void main() {
+  testWidgets(
+    'dashboard renders at 1400x1000',
+    (WidgetTester tester) async {
+      await _loadFont();
+
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(BasarApp(services: _services()));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await tester.tap(find.text('مشرف الفرع'));
+      await tester.pump();
+      for (int i = 0; i < 4; i++) {
+        await tester.tap(find.text('1').first);
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      await expectLater(
+        find.byType(BasarApp),
+        matchesGoldenFile('goldens/dashboard_1400x1000.png'),
+      );
+    },
+    skip: true,
+  );
+}

@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import '../../app/app_scope.dart';
 import '../../app/format.dart';
 import '../../app/theme.dart';
-import '../../app/widgets.dart';
 import '../../data/models/models.dart';
 import '../dashboard/dashboard_page.dart';
 import '../expenses/expenses_page.dart';
 import '../order/order_page.dart';
 import '../prices/prices_page.dart';
+import '../purchases/purchases_page.dart';
 import '../reports/reports_page.dart';
 import '../shifts/shifts_page.dart';
 import '../stock/stock_entry_page.dart';
@@ -57,19 +57,7 @@ class _AppShellState extends State<AppShell> {
     }
 
     if (_shift?.isOpen ?? false) {
-      setState(() => _busy = true);
-      try {
-        await services.shifts.closeShift();
-        await _reloadShift();
-        if (!mounted) {
-          return;
-        }
-        _toast('اتقفلت الوردية');
-      } finally {
-        if (mounted) {
-          setState(() => _busy = false);
-        }
-      }
+      _toast('الوردية مفتوحة بالفعل');
       return;
     }
 
@@ -146,6 +134,8 @@ class _AppShellState extends State<AppShell> {
         return OrderPage(onSaved: () => setState(() => _page = AppPage.dashboard));
       case AppPage.shifts:
         return ShiftsPage(onShiftChanged: _reloadShift);
+      case AppPage.purchases:
+        return const PurchasesPage();
       case AppPage.expenses:
         return const ExpensesPage();
       case AppPage.stock:
@@ -174,17 +164,18 @@ class _AppShellState extends State<AppShell> {
                 _Sidebar(
                   compact: compact,
                   current: _page,
+                  staff: staff,
                   onSelect: (AppPage page) => setState(() => _page = page),
+                  onSignOut: _signOut,
                 ),
                 Expanded(
                   child: Column(
                     children: <Widget>[
                       _TopBar(
                         shift: _shift,
-                        staff: staff,
+                        pageLabel: pageTitle(_page),
                         busy: _busy,
                         onAttend: _attend,
-                        onSignOut: _signOut,
                       ),
                       Expanded(
                         child: ColoredBox(
@@ -208,12 +199,16 @@ class _Sidebar extends StatelessWidget {
   const _Sidebar({
     required this.compact,
     required this.current,
+    required this.staff,
     required this.onSelect,
+    required this.onSignOut,
   });
 
   final bool compact;
   final AppPage current;
+  final Staff? staff;
   final ValueChanged<AppPage> onSelect;
+  final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -279,14 +274,11 @@ class _Sidebar extends StatelessWidget {
               ],
             ),
           ),
-          if (!compact)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Text(
-                'نسخة تجريبية · بيانات وهمية',
-                style: TextStyle(color: Colors.white54, fontSize: 10),
-              ),
-            ),
+          _EmployeeBlock(
+            compact: compact,
+            staff: staff,
+            onSignOut: onSignOut,
+          ),
         ],
       ),
     );
@@ -313,7 +305,7 @@ class _SidebarTile extends StatelessWidget {
     return Tooltip(
       message: compact ? item.label : '',
       child: Material(
-        color: selected ? Colors.white.withOpacity(0.14) : Colors.transparent,
+        color: selected ? const Color(0xFF1C7A63) : Colors.transparent,
         borderRadius: BorderRadius.circular(11),
         child: InkWell(
           onTap: onTap,
@@ -355,39 +347,34 @@ class _SidebarTile extends StatelessWidget {
 class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.shift,
-    required this.staff,
+    required this.pageLabel,
     required this.busy,
     required this.onAttend,
-    required this.onSignOut,
   });
 
   final Shift? shift;
-  final Staff? staff;
+  final String pageLabel;
   final bool busy;
   final VoidCallback onAttend;
-  final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {
     final bool open = shift?.isOpen ?? false;
-    final String initial =
-        (staff?.name.isNotEmpty ?? false) ? staff!.name.substring(0, 1) : '؟';
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final double width = constraints.maxWidth;
-        final bool showShiftPill = width >= 880;
-        final bool showEmployeeName = width >= 720;
+        final bool wide = constraints.maxWidth >= 760;
+        final bool narrow = constraints.maxWidth < 520;
 
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           decoration: const BoxDecoration(
             color: Colors.white,
             border: Border(bottom: BorderSide(color: AppColors.border)),
           ),
           child: Row(
             children: <Widget>[
-              Expanded(
+              Flexible(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -397,13 +384,14 @@ class _TopBar extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary,
                       ),
                     ),
+                    const SizedBox(height: 1),
                     Text(
-                      staff?.branchName ?? '',
+                      pageLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -414,84 +402,177 @@ class _TopBar extends StatelessWidget {
                   ],
                 ),
               ),
-              if (showShiftPill)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 10),
-                  child: StatusPill(
-                    label: open ? 'الوردية مفتوحة' : 'الوردية مقفولة',
-                    color: open ? AppColors.success : AppColors.textMuted,
-                    icon: open ? Icons.lock_open : Icons.lock_outline,
+              if (wide) ...<Widget>[
+                const SizedBox(width: 16),
+                Container(height: 28, width: 1, color: AppColors.border),
+                const SizedBox(width: 16),
+                Text(
+                  Labels.longDate(DateTime.now()),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 10),
-                child: FilledButton.icon(
-                  onPressed: busy ? null : onAttend,
-                  icon: const Icon(Icons.access_time, size: 16),
-                  label: Text(open ? 'انصراف' : 'حضور'),
+              ],
+              const SizedBox(width: 8),
+              const Spacer(),
+              _ShiftPill(open: open, compact: narrow),
+              const SizedBox(width: 10),
+              OutlinedButton.icon(
+                onPressed: busy ? null : onAttend,
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: AppColors.border),
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                icon: const Icon(Icons.access_time, size: 16),
+                label: Text(
+                  wide ? 'تسجيل الحضور' : 'حضور',
+                  style: const TextStyle(fontSize: 12),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(20),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ShiftPill extends StatelessWidget {
+  const _ShiftPill({required this.open, this.compact = false});
+
+  final bool open;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = open ? AppColors.success : AppColors.textMuted;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: open ? const Color(0xFFE7F4EC) : AppColors.canvas,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Container(
+            height: 7,
+            width: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          if (!compact) ...<Widget>[
+            const SizedBox(width: 6),
+            Text(
+              open ? 'الوردية مفتوحة' : 'الوردية مقفولة',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The signed-in employee, sitting at the bottom of the sidebar.
+class _EmployeeBlock extends StatelessWidget {
+  const _EmployeeBlock({
+    required this.compact,
+    required this.staff,
+    required this.onSignOut,
+  });
+
+  final bool compact;
+  final Staff? staff;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final String initial =
+        (staff?.name.isNotEmpty ?? false) ? staff!.name.substring(0, 1) : '؟';
+
+    final Widget avatar = CircleAvatar(
+      radius: 15,
+      backgroundColor: Colors.white.withOpacity(0.18),
+      child: Text(
+        initial,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: compact
+          ? Column(
+              children: <Widget>[
+                avatar,
+                IconButton(
+                  tooltip: 'تسجيل الخروج',
+                  onPressed: onSignOut,
+                  icon: const Icon(
+                    Icons.logout,
+                    size: 15,
+                    color: Colors.white70,
+                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    CircleAvatar(
-                      radius: 13,
-                      backgroundColor: AppColors.primary,
-                      child: Text(
-                        initial,
+              ],
+            )
+          : Row(
+              children: <Widget>[
+                avatar,
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        staff?.name ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ),
-                    if (showEmployeeName) ...<Widget>[
-                      const SizedBox(width: 8),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 120),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Text(
-                              staff?.name ?? '',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              staff == null ? '' : Fmt.role(staff!.role),
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ],
+                      Text(
+                        staff == null ? '' : Fmt.role(staff!.role),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 10,
                         ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              IconButton(
-                tooltip: 'تسجيل الخروج',
-                onPressed: onSignOut,
-                icon: const Icon(Icons.logout, size: 18),
-              ),
-            ],
-          ),
-        );
-      },
+                IconButton(
+                  tooltip: 'تسجيل الخروج',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onSignOut,
+                  icon: const Icon(
+                    Icons.logout,
+                    size: 15,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

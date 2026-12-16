@@ -282,13 +282,14 @@ class MockReportsRepository implements ReportsRepository {
 
     final List<TransactionEntry> entries = <TransactionEntry>[
       for (final Order order in orders)
-        TransactionEntry(
-          id: order.id,
-          title: 'أوردر #${order.orderNo} · ${order.customerName}',
-          subtitle: order.createdByName,
-          amount: order.amountPaid,
-          at: order.createdAt,
-        ),
+        if (order.amountPaid > 0)
+          TransactionEntry(
+            id: order.id,
+            title: 'أوردر #${order.orderNo} · ${order.customerName}',
+            subtitle: order.createdByName,
+            amount: order.amountPaid,
+            at: order.createdAt,
+          ),
       for (final Expense expense in expenses)
         TransactionEntry(
           id: expense.id,

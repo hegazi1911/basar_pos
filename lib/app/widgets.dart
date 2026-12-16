@@ -80,67 +80,99 @@ class SectionTitle extends StatelessWidget {
   }
 }
 
-/// A KPI block: label, big number, small icon in a soft square.
+/// A KPI block: tinted round icon and the label on top, then the caption and
+/// the big number with a smaller currency suffix underneath.
 class KpiCard extends StatelessWidget {
   const KpiCard({
     super.key,
     required this.label,
     required this.value,
     required this.icon,
+    this.currency = 'ج.م',
+    this.caption,
     this.accent = AppColors.primary,
-    this.footnote,
   });
 
   final String label;
   final String value;
+  final String currency;
+  final String? caption;
   final IconData icon;
   final Color accent;
-  final String? footnote;
 
   @override
   Widget build(BuildContext context) {
     return SurfaceCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             children: <Widget>[
               Container(
-                height: 36,
-                width: 36,
+                height: 38,
+                width: 38,
                 decoration: BoxDecoration(
                   color: accent.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 18, color: accent),
               ),
               const Spacer(),
-              if (footnote != null)
-                Text(
-                  footnote!,
+              Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 11,
                     color: AppColors.textMuted,
                   ),
                 ),
+              ),
             ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-            ),
+          const SizedBox(height: 22),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  caption ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                  height: 1.1,
+                ),
+              ),
+              if (currency.isNotEmpty) ...<Widget>[
+                const SizedBox(width: 3),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text(
+                    currency,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),
