@@ -116,7 +116,7 @@ class _FramePickerSheetState extends State<_FramePickerSheet> {
                         CircleAvatar(
                           backgroundColor: scheme.primary.withOpacity(0.1),
                           child: Icon(
-                            Icons.glasses,
+                            Icons.visibility,
                             color: scheme.primary,
                             size: 20,
                           ),

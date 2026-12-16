@@ -453,7 +453,7 @@ class PosPageState extends State<PosPage> {
           if (frame == null)
             OutlinedButton.icon(
               onPressed: _pickFrame,
-              icon: const Icon(Icons.glasses),
+              icon: const Icon(Icons.visibility),
               label: const Text('اختار موديل من المخزن'),
             )
           else
@@ -461,7 +461,7 @@ class PosPageState extends State<PosPage> {
               children: <Widget>[
                 CircleAvatar(
                   backgroundColor: scheme.primary.withOpacity(0.1),
-                  child: Icon(Icons.glasses, color: scheme.primary),
+                  child: Icon(Icons.visibility, color: scheme.primary),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
