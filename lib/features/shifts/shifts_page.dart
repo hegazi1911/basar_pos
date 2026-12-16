@@ -63,8 +63,11 @@ class _ShiftsPageState extends State<ShiftsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            'إدارة الوردية',
-            style: Theme.of(context).textTheme.titleLarge,
+            'إدارة اليومية',
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontSize: 26, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 2),
           Text(

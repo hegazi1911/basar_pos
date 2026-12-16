@@ -142,6 +142,14 @@ never drift through floating point. `Fmt.money` formats it as `1,250.00 ج.م`.
 
 ## What is mock
 
+The mock seed is arranged so the dashboard reads like the design: 24 orders
+today, 20,600 in sales, 16,240 collected, 2,180 in expenses, and the three
+newest movements are +1,270 مكتبة النخبة, -180 مصروف توصيل and +650 عميلات لو
+فات. `صافي اليوم` is sales minus expenses (18,420); the two small captions
+under the KPI numbers (12/14 and مقارنة بـ 5) come from the mock report as
+placeholder comparisons and are the first thing to replace with a real
+day-over-day figure.
+
 Everything data-related. The mock repositories keep state in memory for the
 life of the page: a new order, expense, staff member, price row or stock batch
 shows up in the lists and the dashboard figures move, and all of it is gone on

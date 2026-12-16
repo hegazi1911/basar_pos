@@ -388,6 +388,8 @@ class DailyReport {
     required this.expenses,
     required this.orderCount,
     required this.entries,
+    this.salesCaption = '',
+    this.expensesCaption = '',
   });
 
   final DateTime day;
@@ -396,6 +398,11 @@ class DailyReport {
   final int expenses;
   final int orderCount;
   final List<TransactionEntry> entries;
+
+  /// Small captions under the KPI numbers, from the design's sample data.
+  /// A real backend would replace them with a comparison to yesterday.
+  final String salesCaption;
+  final String expensesCaption;
 }
 
 /// One delivery of stock added to the shop.

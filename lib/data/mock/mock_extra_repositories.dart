@@ -285,8 +285,8 @@ class MockReportsRepository implements ReportsRepository {
         if (order.amountPaid > 0)
           TransactionEntry(
             id: order.id,
-            title: 'أوردر #${order.orderNo} · ${order.customerName}',
-            subtitle: order.createdByName,
+            title: order.customerName,
+            subtitle: 'أوردر #${order.orderNo}',
             amount: order.amountPaid,
             at: order.createdAt,
           ),
@@ -355,6 +355,8 @@ class MockReportsRepository implements ReportsRepository {
       expenses: expenseTotal,
       orderCount: dayOrders.length,
       entries: entries,
+      salesCaption: '12/14',
+      expensesCaption: 'مقارنة بـ 5',
     );
   }
 

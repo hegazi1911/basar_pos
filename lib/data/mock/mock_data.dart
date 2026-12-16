@@ -264,126 +264,171 @@ const List<CatalogItem> mockCatalog = <CatalogItem>[
   ),
 ];
 
-/// Orders spread over today and the last few days so the lists, the totals
-/// and the supervisor summary all have realistic numbers.
+/// Orders seeded so the dashboard matches the design's sample numbers:
+/// 24 orders today, 20,600 in sales, 16,240 collected, 2,180 in expenses, and
+/// the three newest movements read +1,270 مكتبة النخبة, -180 مصروف توصيل and
+/// +650 عميلات لو فات.
 List<Order> seedOrders() {
   final DateTime now = DateTime.now();
-  DateTime at(int daysAgo, int hour, int minute) => DateTime(
-        now.year,
-        now.month,
-        now.day,
-        hour,
-        minute,
-      ).subtract(Duration(days: daysAgo));
+  DateTime today(int hour, int minute) =>
+      DateTime(now.year, now.month, now.day, hour, minute);
+  DateTime daysAgo(int days, int hour, int minute) =>
+      today(hour, minute).subtract(Duration(days: days));
 
-  return <Order>[
+  const List<String> names = <String>[
+    'محمد سمير',
+    'سارة عبد الرحمن',
+    'عمرو خالد',
+    'هدى مصطفى',
+    'ياسر فتحي',
+    'دعاء إبراهيم',
+    'أيمن الشريف',
+    'منى رشاد',
+    'طارق حسين',
+    'نيرة سالم',
+    'شريف عبده',
+    'ريهام فؤاد',
+    'حسام الدين',
+    'لمياء نبيل',
+    'كريم منصور',
+    'أميرة جمال',
+    'وليد سامي',
+    'سلمى رأفت',
+    'إيهاب عادل',
+    'نهى كامل',
+    'أحمد زكي',
+    'مروة أنور',
+  ];
+
+  final List<Order> orders = <Order>[];
+  int seq = 0;
+  String nextLine() {
+    seq++;
+    return 'line-$seq';
+  }
+
+  // 22 orders from the morning: 20 at 880 / 680 paid, 2 at 540 / 360 paid.
+  for (int i = 0; i < 22; i++) {
+    final bool small = i >= 20;
+    final int total = small ? 54000 : 88000;
+    final int paid = small ? 36000 : 68000;
+    final int no = 1021 + i;
+    final bool isFrame = i % 3 == 2;
+    final DateTime at = today(9, 5).add(Duration(minutes: i * 10));
+
+    orders.add(
+      Order(
+        id: 'order-$no',
+        orderNo: no,
+        customerName: names[i],
+        customerPhone:
+            '0100${(1000000 + i * 1377).toString().padLeft(7, '0')}',
+        type: isFrame ? OrderType.frames : OrderType.prescription,
+        status: OrderStatus.delivered,
+        lines: <OrderLine>[
+          OrderLine(
+            id: nextLine(),
+            description: isFrame ? 'إطار حريمي نحيف' : 'عدسة سنجل فيجن',
+            quantity: 1,
+            unitPrice: total,
+            catalogItemId: isFrame ? 'frame-2' : 'lens-1',
+          ),
+        ],
+        discount: 0,
+        paymentState: paid >= total ? PaymentState.paid : PaymentState.partial,
+        amountPaid: paid,
+        createdAt: at,
+        createdById: i.isEven ? 'staff-2' : 'staff-3',
+        createdByName: i.isEven ? 'مصطفى كامل' : 'نور الهدى',
+        prescription: isFrame
+            ? null
+            : const Prescription(
+                right: EyePrescription(sph: -1.5, cyl: -0.5, axis: 90, pd: 32),
+                left: EyePrescription(sph: -1.25, cyl: -0.25, axis: 85, pd: 31.5),
+              ),
+      ),
+    );
+  }
+
+  // The two newest orders of the day, matching the design's transaction list.
+  orders.add(
     Order(
-      id: 'order-1',
-      orderNo: 1041,
-      customerName: 'هالة فؤاد',
-      customerPhone: '01001234567',
+      id: 'order-1042',
+      orderNo: 1042,
+      customerName: 'عميلات لو فات',
+      customerPhone: '01004455667',
       type: OrderType.prescription,
       status: OrderStatus.ready,
-      lines: const <OrderLine>[
+      lines: <OrderLine>[
         OrderLine(
-          id: 'line-1',
+          id: nextLine(),
           description: 'عدسة بلو كت',
           quantity: 1,
           unitPrice: 65000,
           catalogItemId: 'lens-2',
         ),
-        OrderLine(
-          id: 'line-2',
-          description: 'إطار حريمي نحيف',
-          quantity: 1,
-          unitPrice: 145000,
-          catalogItemId: 'frame-2',
-        ),
       ],
-      discount: 10000,
-      paymentState: PaymentState.partial,
-      amountPaid: 100000,
-      createdAt: at(0, 11, 20),
-      createdById: 'staff-2',
-      createdByName: 'مصطفى كامل',
+      discount: 0,
+      paymentState: PaymentState.paid,
+      amountPaid: 65000,
+      createdAt: today(13, 10),
+      createdById: 'staff-3',
+      createdByName: 'نور الهدى',
       prescription: const Prescription(
-        right: EyePrescription(sph: -1.25, cyl: -0.5, axis: 90, pd: 32),
-        left: EyePrescription(sph: -1.0, cyl: -0.25, axis: 85, pd: 31.5),
-        notes: 'مريضة بتشتكي من صداع بعد الشغل',
+        right: EyePrescription(sph: -2.0, cyl: -0.75, axis: 95, pd: 33),
+        left: EyePrescription(sph: -1.75, cyl: -0.5, axis: 80, pd: 32),
       ),
     ),
+  );
+
+  orders.add(
     Order(
-      id: 'order-2',
-      orderNo: 1042,
-      customerName: 'كريم السيد',
+      id: 'order-1043',
+      orderNo: 1043,
+      customerName: 'مكتبة النخبة',
       customerPhone: '01122334455',
       type: OrderType.frames,
       status: OrderStatus.delivered,
-      lines: const <OrderLine>[
+      lines: <OrderLine>[
         OrderLine(
-          id: 'line-3',
+          id: nextLine(),
           description: 'إطار رجالي كلاسيك',
           quantity: 1,
-          unitPrice: 185000,
+          unitPrice: 127000,
           catalogItemId: 'frame-1',
         ),
       ],
       discount: 0,
       paymentState: PaymentState.paid,
-      amountPaid: 185000,
-      createdAt: at(0, 13, 5),
+      amountPaid: 127000,
+      createdAt: today(16, 15),
       createdById: 'staff-2',
       createdByName: 'مصطفى كامل',
     ),
+  );
+
+  // Two orders from yesterday, so the lists and the reports have history.
+  orders.add(
     Order(
-      id: 'order-3',
-      orderNo: 1043,
-      customerName: 'سلمى عبد الله',
-      customerPhone: '01233445566',
-      type: OrderType.repair,
-      status: OrderStatus.inProgress,
-      lines: const <OrderLine>[
-        OrderLine(
-          id: 'line-4',
-          description: 'لحام / إصلاح إطار',
-          quantity: 1,
-          unitPrice: 25000,
-          catalogItemId: 'repair-2',
-        ),
-      ],
-      discount: 0,
-      paymentState: PaymentState.unpaid,
-      amountPaid: 0,
-      createdAt: at(0, 14, 40),
-      createdById: 'staff-3',
-      createdByName: 'نور الهدى',
-      repair: RepairDetails(
-        glassesType: 'نضارة طبية معدنية',
-        fault: 'الذراع اليمين مكسورة من المفصل',
-        deliveryDate: now.add(const Duration(days: 2)),
-        notes: 'العميلة محتاجة النضارة قبل يوم الخميس',
-      ),
-    ),
-    Order(
-      id: 'order-4',
-      orderNo: 1039,
+      id: 'order-1015',
+      orderNo: 1015,
       customerName: 'محمود عادل',
       customerPhone: '01099887766',
       type: OrderType.prescription,
       status: OrderStatus.delivered,
-      lines: const <OrderLine>[
+      lines: <OrderLine>[
         OrderLine(
-          id: 'line-5',
+          id: nextLine(),
           description: 'عدسة بروجريسيف',
           quantity: 2,
-          unitPrice: 125000,
+          unitPrice: 112500,
           catalogItemId: 'lens-3',
         ),
       ],
-      discount: 25000,
+      discount: 0,
       paymentState: PaymentState.paid,
       amountPaid: 225000,
-      createdAt: at(1, 12, 10),
+      createdAt: daysAgo(1, 12, 10),
       createdById: 'staff-3',
       createdByName: 'نور الهدى',
       prescription: const Prescription(
@@ -391,82 +436,106 @@ List<Order> seedOrders() {
         left: EyePrescription(sph: 1.75, add: 2.0, pd: 32.5),
       ),
     ),
+  );
+
+  orders.add(
     Order(
-      id: 'order-5',
-      orderNo: 1035,
+      id: 'order-1016',
+      orderNo: 1016,
       customerName: 'إيمان حسن',
       customerPhone: '01555667788',
-      type: OrderType.frames,
+      type: OrderType.repair,
       status: OrderStatus.delivered,
-      lines: const <OrderLine>[
+      lines: <OrderLine>[
         OrderLine(
-          id: 'line-6',
-          description: 'إطار أطفال مرن',
+          id: nextLine(),
+          description: 'لحام / إصلاح إطار',
           quantity: 1,
-          unitPrice: 85000,
-          catalogItemId: 'frame-3',
+          unitPrice: 25000,
+          catalogItemId: 'repair-2',
         ),
         OrderLine(
-          id: 'line-7',
+          id: nextLine(),
           description: 'جراب نضارة',
           quantity: 1,
           unitPrice: 12000,
           catalogItemId: 'acc-1',
         ),
       ],
-      discount: 5000,
+      discount: 0,
       paymentState: PaymentState.paid,
-      amountPaid: 92000,
-      createdAt: at(2, 16, 25),
+      amountPaid: 37000,
+      createdAt: daysAgo(1, 17, 30),
       createdById: 'staff-2',
       createdByName: 'مصطفى كامل',
+      repair: RepairDetails(
+        glassesType: 'نضارة طبية معدنية',
+        fault: 'الذراع اليمين مكسورة من المفصل',
+        deliveryDate: daysAgo(0, 12, 0),
+        notes: 'اتسلمت في نفس اليوم',
+      ),
     ),
-  ];
+  );
+
+  return orders;
 }
 
-/// Seeded expenses for the month.
+/// Seeded expenses. Today's two add up to 2,180, matching the design.
 List<Expense> seedExpenses() {
   final DateTime now = DateTime.now();
+  DateTime today(int hour, int minute) =>
+      DateTime(now.year, now.month, now.day, hour, minute);
+  DateTime daysAgo(int days, int hour, int minute) =>
+      today(hour, minute).subtract(Duration(days: days));
+
   return <Expense>[
     Expense(
       id: 'exp-1',
-      description: 'حملة إعلانات إنستجرام',
-      category: 'تسويق',
-      amount: 150000,
-      date: now.subtract(const Duration(hours: 3)),
-      enteredByName: 'أحمد حجازي',
-    ),
-    Expense(
-      id: 'exp-2',
-      description: 'فاتورة كهرباء الشهر',
-      category: 'كهرباء',
-      amount: 285000,
-      date: now.subtract(const Duration(days: 1, hours: 4)),
-      enteredByName: 'أحمد حجازي',
-    ),
-    Expense(
-      id: 'exp-3',
-      description: 'صيانة جهاز قياس النظر',
-      category: 'صيانة',
-      amount: 90000,
-      date: now.subtract(const Duration(days: 2)),
+      description: 'مصروف توصيل',
+      category: 'أخرى',
+      amount: 18000,
+      date: today(14, 40),
       enteredByName: 'نور الهدى',
     ),
     Expense(
+      id: 'exp-2',
+      description: 'مستلزمات تغليف',
+      category: 'أخرى',
+      amount: 200000,
+      date: today(9, 30),
+      enteredByName: 'مصطفى كامل',
+    ),
+    Expense(
+      id: 'exp-3',
+      description: 'حملة إعلانات إنستجرام',
+      category: 'تسويق',
+      amount: 150000,
+      date: daysAgo(1, 15, 0),
+      enteredByName: 'أحمد حجازي',
+    ),
+    Expense(
       id: 'exp-4',
-      description: 'إيجار المحل - الشهر الحالي',
-      category: 'إيجار',
-      amount: 900000,
-      date: now.subtract(const Duration(days: 5)),
+      description: 'فاتورة كهرباء الشهر',
+      category: 'كهرباء',
+      amount: 285000,
+      date: daysAgo(2, 11, 0),
       enteredByName: 'أحمد حجازي',
     ),
     Expense(
       id: 'exp-5',
-      description: 'أكياس وعلب تغليف',
-      category: 'أخرى',
-      amount: 45000,
-      date: now.subtract(const Duration(days: 6)),
-      enteredByName: 'مصطفى كامل',
+      description: 'صيانة جهاز قياس النظر',
+      category: 'صيانة',
+      amount: 90000,
+      date: daysAgo(3, 13, 0),
+      enteredByName: 'نور الهدى',
+    ),
+    Expense(
+      id: 'exp-6',
+      description: 'إيجار المحل - الشهر الحالي',
+      category: 'إيجار',
+      amount: 900000,
+      date: daysAgo(5, 10, 0),
+      enteredByName: 'أحمد حجازي',
     ),
   ];
 }

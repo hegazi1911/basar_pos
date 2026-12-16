@@ -144,8 +144,10 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _kpis(DailyReport? report) {
-    final int net = report == null ? 0 : report.collected - report.expenses;
-    final String today = Labels.longDate(DateTime.now());
+    final int net = report == null ? 0 : report.revenue - report.expenses;
+    final String today = report?.salesCaption.isNotEmpty ?? false
+        ? report!.salesCaption
+        : Labels.longDate(DateTime.now());
 
     final List<Widget> cards = <Widget>[
       KpiCard(
@@ -159,7 +161,9 @@ class _DashboardPageState extends State<DashboardPage> {
         label: 'إجمالى المصروفات',
         value: Num2.pounds(report?.expenses ?? 0),
         icon: Icons.trending_down,
-        caption: 'مصروفات اليوم',
+        caption: (report?.expensesCaption.isNotEmpty ?? false)
+            ? report!.expensesCaption
+            : 'مصروفات اليوم',
         accent: AppColors.danger,
       ),
       KpiCard(

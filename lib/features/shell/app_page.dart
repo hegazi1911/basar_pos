@@ -24,7 +24,7 @@ class NavItem {
 const List<NavItem> navItems = <NavItem>[
   NavItem(AppPage.dashboard, 'لوحة الإدارة', Icons.dashboard_outlined),
   NavItem(AppPage.order, 'إنشاء طلب العميل', Icons.point_of_sale_outlined),
-  NavItem(AppPage.shifts, 'إدارة الوردية', Icons.schedule_outlined),
+  NavItem(AppPage.shifts, 'إدارة اليومية', Icons.schedule_outlined),
   NavItem(AppPage.purchases, 'المشتريات', Icons.shopping_bag_outlined),
   NavItem(AppPage.expenses, 'المصروفات', Icons.receipt_long_outlined),
   NavItem(AppPage.stock, 'إدخال المخزون', Icons.inventory_2_outlined),
