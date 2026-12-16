@@ -1,3 +1,5 @@
+import '../../app/format.dart';
+import '../calculations.dart';
 import '../models/models.dart';
 import '../repositories/repositories.dart';
 import 'mock_data.dart';
@@ -87,25 +89,54 @@ class MockStaffRepository implements StaffRepository {
 }
 
 class MockShiftRepository implements ShiftRepository {
-  MockShiftRepository() : _shifts = seedShifts();
+  MockShiftRepository({required MockOrdersRepository orders})
+      : _orders = orders,
+        _shifts = seedShifts();
 
+  final MockOrdersRepository _orders;
   final List<Shift> _shifts;
   int _seq = 100;
+
+  /// A shift's collected amount is not stored: it is the sum of the paid
+  /// amounts of the orders created while the shift was open.
+  Future<Shift> _withCollected(Shift shift) async {
+    final List<Order> orders = await _orders.listOrders(viewer: mockStaff.first);
+    final int collected = Figures.collectedInShift(
+      orders: orders,
+      openedAt: shift.openedAt,
+      closedAt: shift.closedAt,
+    );
+    return Shift(
+      id: shift.id,
+      title: shift.title,
+      openedAt: shift.openedAt,
+      closedAt: shift.closedAt,
+      openingCash: shift.openingCash,
+      collectedCash: collected,
+      isOpen: shift.isOpen,
+      openedByName: shift.openedByName,
+      sessionNo: shift.sessionNo,
+    );
+  }
 
   @override
   Future<Shift> currentShift() async {
     await Future<void>.delayed(_latency);
     final int index = _shifts.indexWhere((Shift shift) => shift.isOpen);
     if (index >= 0) {
-      return _shifts[index];
+      return _withCollected(_shifts[index]);
     }
-    return _closedShift();
+    return _withCollected(_closedShift());
   }
 
   @override
   Future<List<Shift>> history({int limit = 10}) async {
     await Future<void>.delayed(_latency);
-    return _shifts.take(limit).toList(growable: false);
+    final List<Shift> enriched = <Shift>[];
+    for (final Shift shift in _shifts.take(limit)) {
+      enriched.add(await _withCollected(shift));
+    }
+    return enriched;
   }
 
   @override
@@ -115,9 +146,11 @@ class MockShiftRepository implements ShiftRepository {
   }) async {
     await Future<void>.delayed(_latency);
     _seq++;
+    final DateTime openedAt = DateTime.now();
     final Shift shift = Shift(
       id: 'shift-$_seq',
-      openedAt: DateTime.now(),
+      title: 'الوردية ${Clock.shiftName(openedAt)}',
+      openedAt: openedAt,
       openingCash: openingCash,
       collectedCash: 0,
       isOpen: true,
@@ -125,7 +158,7 @@ class MockShiftRepository implements ShiftRepository {
       sessionNo: _shifts.length + 1,
     );
     _shifts.insert(0, shift);
-    return shift;
+    return _withCollected(shift);
   }
 
   @override
@@ -133,11 +166,12 @@ class MockShiftRepository implements ShiftRepository {
     await Future<void>.delayed(_latency);
     final int index = _shifts.indexWhere((Shift shift) => shift.isOpen);
     if (index < 0) {
-      return _closedShift();
+      return _withCollected(_closedShift());
     }
     final Shift open = _shifts[index];
     final Shift closed = Shift(
       id: open.id,
+      title: open.title,
       openedAt: open.openedAt,
       closedAt: DateTime.now(),
       openingCash: open.openingCash,
@@ -147,11 +181,12 @@ class MockShiftRepository implements ShiftRepository {
       sessionNo: open.sessionNo,
     );
     _shifts[index] = closed;
-    return closed;
+    return _withCollected(closed);
   }
 
   static Shift _closedShift() => Shift(
         id: 'shift-closed',
+        title: '',
         openedAt: DateTime.now(),
         openingCash: 0,
         collectedCash: 0,
@@ -264,7 +299,8 @@ class MockPriceRepository implements PriceRepository {
 }
 
 /// Builds the dashboard and report numbers from the orders and expenses the
-/// other mock repositories hold, so the figures stay consistent with the lists.
+/// other mock repositories hold, through the shared calculator in
+/// lib/data/calculations.dart, so the figures always match the lists.
 class MockReportsRepository implements ReportsRepository {
   MockReportsRepository({
     required MockOrdersRepository orders,
@@ -294,7 +330,7 @@ class MockReportsRepository implements ReportsRepository {
         TransactionEntry(
           id: expense.id,
           title: expense.description,
-          subtitle: '${expense.category} · ${expense.enteredByName}',
+          subtitle: expense.category,
           amount: -expense.amount,
           at: expense.date,
         ),
@@ -310,53 +346,46 @@ class MockReportsRepository implements ReportsRepository {
     final List<Order> orders = await _orders.listOrders(viewer: mockStaff.first);
     final List<Expense> expenses = await _expenses.list(limit: 200);
 
-    final List<Order> dayOrders = orders
-        .where((Order order) => _sameDay(order.createdAt, day))
-        .toList(growable: false);
-    final List<Expense> dayExpenses = expenses
-        .where((Expense expense) => _sameDay(expense.date, day))
-        .toList(growable: false);
-
-    int revenue = 0;
-    int collected = 0;
-    for (final Order order in dayOrders) {
-      revenue += order.total;
-      collected += order.amountPaid;
-    }
-    final int expenseTotal = dayExpenses.fold<int>(
-      0,
-      (int sum, Expense expense) => sum + expense.amount,
+    final DayFigures figures = Figures.forDay(
+      orders: orders,
+      expenses: expenses,
+      day: day,
+    );
+    final DayFigures previous = Figures.forDay(
+      orders: orders,
+      expenses: expenses,
+      day: day.subtract(const Duration(days: 1)),
     );
 
     final List<TransactionEntry> entries = <TransactionEntry>[
-      for (final Order order in dayOrders)
-        TransactionEntry(
-          id: order.id,
-          title: 'أوردر #${order.orderNo} · ${order.customerName}',
-          subtitle: order.createdByName,
-          amount: order.amountPaid,
-          at: order.createdAt,
-        ),
-      for (final Expense expense in dayExpenses)
-        TransactionEntry(
-          id: expense.id,
-          title: expense.description,
-          subtitle: expense.category,
-          amount: -expense.amount,
-          at: expense.date,
-        ),
+      for (final Order order in orders)
+        if (_sameDay(order.createdAt, day) && order.amountPaid > 0)
+          TransactionEntry(
+            id: order.id,
+            title: order.customerName,
+            subtitle: 'أوردر #${order.orderNo}',
+            amount: order.amountPaid,
+            at: order.createdAt,
+          ),
+      for (final Expense expense in expenses)
+        if (_sameDay(expense.date, day))
+          TransactionEntry(
+            id: expense.id,
+            title: expense.description,
+            subtitle: expense.category,
+            amount: -expense.amount,
+            at: expense.date,
+          ),
     ]..sort((TransactionEntry a, TransactionEntry b) =>
         b.at.compareTo(a.at));
 
     return DailyReport(
       day: day,
-      revenue: revenue,
-      collected: collected,
-      expenses: expenseTotal,
-      orderCount: dayOrders.length,
+      figures: figures,
       entries: entries,
-      salesCaption: '12/14',
-      expensesCaption: 'مقارنة بـ 5',
+      salesCaption: Labels.longDate(day),
+      expensesCaption:
+          Figures.comparedToYesterday(figures.expenses, previous.expenses),
     );
   }
 

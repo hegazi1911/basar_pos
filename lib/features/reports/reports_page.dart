@@ -131,14 +131,11 @@ class _ReportsPageState extends State<ReportsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   _row('عدد الأوردرات', '${report.orderCount}'),
-                  _row('إجمالي المبيعات', Fmt.money(report.revenue)),
-                  _row('المحصّل', Fmt.money(report.collected)),
-                  _row('المصروفات', Fmt.money(report.expenses)),
-                  _row(
-                    'الصافي',
-                    Fmt.money(report.collected - report.expenses),
-                    bold: true,
-                  ),
+                  _row('إجمالي المبيعات', Num2.withCurrency(report.revenue)),
+                  _row('المحصّل', Num2.withCurrency(report.collected)),
+                  _row('الآجل', Num2.withCurrency(report.credit)),
+                  _row('المصروفات', Num2.withCurrency(report.expenses)),
+                  _row('صافي اليوم', Num2.withCurrency(report.net), bold: true),
                   const SizedBox(height: 14),
                   SizedBox(
                     width: double.infinity,

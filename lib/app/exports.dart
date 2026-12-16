@@ -42,10 +42,11 @@ class Exports {
       ..writeln('تقرير يوم ${Fmt.date(report.day)}')
       ..writeln('========================')
       ..writeln('عدد الأوردرات: ${report.orderCount}')
-      ..writeln('إجمالي المبيعات: ${Fmt.money(report.revenue)}')
-      ..writeln('المحصّل: ${Fmt.money(report.collected)}')
-      ..writeln('المصروفات: ${Fmt.money(report.expenses)}')
-      ..writeln('الصافي: ${Fmt.money(report.collected - report.expenses)}')
+      ..writeln('إجمالي المبيعات: ${Num2.withCurrency(report.revenue)}')
+      ..writeln('المحصّل: ${Num2.withCurrency(report.collected)}')
+      ..writeln('الآجل: ${Num2.withCurrency(report.credit)}')
+      ..writeln('المصروفات: ${Num2.withCurrency(report.expenses)}')
+      ..writeln('صافي اليوم: ${Num2.withCurrency(report.net)}')
       ..writeln('------------------------');
     for (final TransactionEntry entry in report.entries) {
       buffer.writeln(

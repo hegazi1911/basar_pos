@@ -28,7 +28,9 @@ class _PricesPageState extends State<PricesPage> {
   }
 
   void _load() {
-    setState(() => _prices = AppScope.of(context).prices.list());
+    setState(() {
+      _prices = AppScope.of(context).prices.list();
+    });
   }
 
   Future<void> _addItem() async {

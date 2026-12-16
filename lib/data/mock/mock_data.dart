@@ -14,7 +14,7 @@ const List<Staff> mockStaff = <Staff>[
   ),
   Staff(
     id: 'staff-2',
-    name: 'مصطفى كامل',
+    name: 'محمد السيد',
     role: StaffRole.employee,
     branchName: 'فرع سموحة',
     shift: '11 ص - 7 م',
@@ -22,7 +22,7 @@ const List<Staff> mockStaff = <Staff>[
   ),
   Staff(
     id: 'staff-3',
-    name: 'نور الهدى',
+    name: 'نورا خالد',
     role: StaffRole.employee,
     branchName: 'فرع سموحة',
     shift: '5 م - 1 ص',
@@ -264,99 +264,28 @@ const List<CatalogItem> mockCatalog = <CatalogItem>[
   ),
 ];
 
-/// Orders seeded so the dashboard matches the design's sample numbers:
-/// 24 orders today, 20,600 in sales, 16,240 collected, 2,180 in expenses, and
-/// the three newest movements read +1,270 مكتبة النخبة, -180 مصروف توصيل and
-/// +650 عميلات لو فات.
+/// A small, believable day. Six orders today (two partly paid, one unpaid),
+/// three yesterday, so every figure on the dashboard and in the reports is
+/// computed from these rows rather than written by hand.
 List<Order> seedOrders() {
   final DateTime now = DateTime.now();
   DateTime today(int hour, int minute) =>
       DateTime(now.year, now.month, now.day, hour, minute);
-  DateTime daysAgo(int days, int hour, int minute) =>
-      today(hour, minute).subtract(Duration(days: days));
+  DateTime yesterday(int hour, int minute) =>
+      today(hour, minute).subtract(const Duration(days: 1));
 
-  const List<String> names = <String>[
-    'محمد سمير',
-    'سارة عبد الرحمن',
-    'عمرو خالد',
-    'هدى مصطفى',
-    'ياسر فتحي',
-    'دعاء إبراهيم',
-    'أيمن الشريف',
-    'منى رشاد',
-    'طارق حسين',
-    'نيرة سالم',
-    'شريف عبده',
-    'ريهام فؤاد',
-    'حسام الدين',
-    'لمياء نبيل',
-    'كريم منصور',
-    'أميرة جمال',
-    'وليد سامي',
-    'سلمى رأفت',
-    'إيهاب عادل',
-    'نهى كامل',
-    'أحمد زكي',
-    'مروة أنور',
-  ];
-
-  final List<Order> orders = <Order>[];
   int seq = 0;
   String nextLine() {
     seq++;
     return 'line-$seq';
   }
 
-  // 22 orders from the morning: 20 at 880 / 680 paid, 2 at 540 / 360 paid.
-  for (int i = 0; i < 22; i++) {
-    final bool small = i >= 20;
-    final int total = small ? 54000 : 88000;
-    final int paid = small ? 36000 : 68000;
-    final int no = 1021 + i;
-    final bool isFrame = i % 3 == 2;
-    final DateTime at = today(9, 5).add(Duration(minutes: i * 10));
-
-    orders.add(
-      Order(
-        id: 'order-$no',
-        orderNo: no,
-        customerName: names[i],
-        customerPhone:
-            '0100${(1000000 + i * 1377).toString().padLeft(7, '0')}',
-        type: isFrame ? OrderType.frames : OrderType.prescription,
-        status: OrderStatus.delivered,
-        lines: <OrderLine>[
-          OrderLine(
-            id: nextLine(),
-            description: isFrame ? 'إطار حريمي نحيف' : 'عدسة سنجل فيجن',
-            quantity: 1,
-            unitPrice: total,
-            catalogItemId: isFrame ? 'frame-2' : 'lens-1',
-          ),
-        ],
-        discount: 0,
-        paymentState: paid >= total ? PaymentState.paid : PaymentState.partial,
-        amountPaid: paid,
-        createdAt: at,
-        createdById: i.isEven ? 'staff-2' : 'staff-3',
-        createdByName: i.isEven ? 'مصطفى كامل' : 'نور الهدى',
-        prescription: isFrame
-            ? null
-            : const Prescription(
-                right: EyePrescription(sph: -1.5, cyl: -0.5, axis: 90, pd: 32),
-                left: EyePrescription(sph: -1.25, cyl: -0.25, axis: 85, pd: 31.5),
-              ),
-      ),
-    );
-  }
-
-  // The two newest orders of the day, matching the design's transaction list.
-  orders.add(
+  return <Order>[
     Order(
-      id: 'order-1042',
-      orderNo: 1042,
-      customerName: 'عميلات لو فات',
-      customerPhone: '01004455667',
+      id: 'order-1041',
+      orderNo: 1041,
+      customerName: 'هالة فؤاد',
+      customerPhone: '01001234567',
       type: OrderType.prescription,
       status: OrderStatus.ready,
       lines: <OrderLine>[
@@ -364,28 +293,33 @@ List<Order> seedOrders() {
           id: nextLine(),
           description: 'عدسة بلو كت',
           quantity: 1,
-          unitPrice: 65000,
+          unitPrice: 80000,
           catalogItemId: 'lens-2',
+        ),
+        OrderLine(
+          id: nextLine(),
+          description: 'تركيب عدسة',
+          quantity: 1,
+          unitPrice: 45000,
+          catalogItemId: 'repair-1',
         ),
       ],
       discount: 0,
-      paymentState: PaymentState.paid,
-      amountPaid: 65000,
-      createdAt: today(13, 10),
-      createdById: 'staff-3',
-      createdByName: 'نور الهدى',
+      paymentState: PaymentState.partial,
+      amountPaid: 50000,
+      createdAt: today(9, 40),
+      createdById: 'staff-2',
+      createdByName: 'محمد السيد',
       prescription: const Prescription(
-        right: EyePrescription(sph: -2.0, cyl: -0.75, axis: 95, pd: 33),
-        left: EyePrescription(sph: -1.75, cyl: -0.5, axis: 80, pd: 32),
+        right: EyePrescription(sph: -1.25, cyl: -0.5, axis: 90, pd: 32),
+        left: EyePrescription(sph: -1.0, cyl: -0.25, axis: 85, pd: 31.5),
+        notes: 'بتشتكي من صداع بعد الشغل',
       ),
     ),
-  );
-
-  orders.add(
     Order(
-      id: 'order-1043',
-      orderNo: 1043,
-      customerName: 'مكتبة النخبة',
+      id: 'order-1042',
+      orderNo: 1042,
+      customerName: 'كريم السيد',
       customerPhone: '01122334455',
       type: OrderType.frames,
       status: OrderStatus.delivered,
@@ -394,58 +328,24 @@ List<Order> seedOrders() {
           id: nextLine(),
           description: 'إطار رجالي كلاسيك',
           quantity: 1,
-          unitPrice: 127000,
+          unitPrice: 185000,
           catalogItemId: 'frame-1',
         ),
       ],
       discount: 0,
       paymentState: PaymentState.paid,
-      amountPaid: 127000,
-      createdAt: today(16, 15),
+      amountPaid: 185000,
+      createdAt: today(10, 20),
       createdById: 'staff-2',
-      createdByName: 'مصطفى كامل',
+      createdByName: 'محمد السيد',
     ),
-  );
-
-  // Two orders from yesterday, so the lists and the reports have history.
-  orders.add(
     Order(
-      id: 'order-1015',
-      orderNo: 1015,
-      customerName: 'محمود عادل',
-      customerPhone: '01099887766',
-      type: OrderType.prescription,
-      status: OrderStatus.delivered,
-      lines: <OrderLine>[
-        OrderLine(
-          id: nextLine(),
-          description: 'عدسة بروجريسيف',
-          quantity: 2,
-          unitPrice: 112500,
-          catalogItemId: 'lens-3',
-        ),
-      ],
-      discount: 0,
-      paymentState: PaymentState.paid,
-      amountPaid: 225000,
-      createdAt: daysAgo(1, 12, 10),
-      createdById: 'staff-3',
-      createdByName: 'نور الهدى',
-      prescription: const Prescription(
-        right: EyePrescription(sph: 2.0, add: 2.0, pd: 33),
-        left: EyePrescription(sph: 1.75, add: 2.0, pd: 32.5),
-      ),
-    ),
-  );
-
-  orders.add(
-    Order(
-      id: 'order-1016',
-      orderNo: 1016,
-      customerName: 'إيمان حسن',
-      customerPhone: '01555667788',
+      id: 'order-1043',
+      orderNo: 1043,
+      customerName: 'سلمى عبد الله',
+      customerPhone: '01233445566',
       type: OrderType.repair,
-      status: OrderStatus.delivered,
+      status: OrderStatus.inProgress,
       lines: <OrderLine>[
         OrderLine(
           id: nextLine(),
@@ -454,39 +354,184 @@ List<Order> seedOrders() {
           unitPrice: 25000,
           catalogItemId: 'repair-2',
         ),
+      ],
+      discount: 0,
+      paymentState: PaymentState.unpaid,
+      amountPaid: 0,
+      createdAt: today(11, 5),
+      createdById: 'staff-3',
+      createdByName: 'نورا خالد',
+      repair: RepairDetails(
+        glassesType: 'نضارة طبية معدنية',
+        fault: 'الذراع اليمين مكسورة من المفصل',
+        deliveryDate: today(17, 0),
+        notes: 'هتتسلم النهاردة لو خلصت',
+      ),
+    ),
+    Order(
+      id: 'order-1044',
+      orderNo: 1044,
+      customerName: 'عميلات لو فات',
+      customerPhone: '01004455667',
+      type: OrderType.prescription,
+      status: OrderStatus.ready,
+      lines: <OrderLine>[
+        OrderLine(
+          id: nextLine(),
+          description: 'عدسة سنجل فيجن',
+          quantity: 1,
+          unitPrice: 65000,
+          catalogItemId: 'lens-1',
+        ),
+      ],
+      discount: 0,
+      paymentState: PaymentState.partial,
+      amountPaid: 30000,
+      createdAt: today(13, 10),
+      createdById: 'staff-3',
+      createdByName: 'نورا خالد',
+      prescription: const Prescription(
+        right: EyePrescription(sph: -2.0, cyl: -0.75, axis: 95, pd: 33),
+        left: EyePrescription(sph: -1.75, cyl: -0.5, axis: 80, pd: 32),
+      ),
+    ),
+    Order(
+      id: 'order-1045',
+      orderNo: 1045,
+      customerName: 'مكتبة النخبة',
+      customerPhone: '01122334455',
+      type: OrderType.frames,
+      status: OrderStatus.delivered,
+      lines: <OrderLine>[
+        OrderLine(
+          id: nextLine(),
+          description: 'إطار حريمي نحيف',
+          quantity: 1,
+          unitPrice: 127000,
+          catalogItemId: 'frame-2',
+        ),
+      ],
+      discount: 0,
+      paymentState: PaymentState.paid,
+      amountPaid: 127000,
+      createdAt: today(14, 25),
+      createdById: 'staff-2',
+      createdByName: 'محمد السيد',
+    ),
+    Order(
+      id: 'order-1046',
+      orderNo: 1046,
+      customerName: 'محمود عادل',
+      customerPhone: '01099887766',
+      type: OrderType.prescription,
+      status: OrderStatus.delivered,
+      lines: <OrderLine>[
+        OrderLine(
+          id: nextLine(),
+          description: 'عدسة فوتوكروميك',
+          quantity: 1,
+          unitPrice: 90000,
+          catalogItemId: 'lens-4',
+        ),
+      ],
+      discount: 0,
+      paymentState: PaymentState.paid,
+      amountPaid: 90000,
+      createdAt: today(16, 15),
+      createdById: 'staff-3',
+      createdByName: 'نورا خالد',
+      prescription: const Prescription(
+        right: EyePrescription(sph: 2.0, add: 2.0, pd: 33),
+        left: EyePrescription(sph: 1.75, add: 2.0, pd: 32.5),
+      ),
+    ),
+    // Yesterday, inside yesterday's shift window (03:00 - 11:00).
+    Order(
+      id: 'order-1037',
+      orderNo: 1037,
+      customerName: 'منى رشاد',
+      customerPhone: '01277889900',
+      type: OrderType.prescription,
+      status: OrderStatus.delivered,
+      lines: <OrderLine>[
+        OrderLine(
+          id: nextLine(),
+          description: 'عدسة بروجريسيف',
+          quantity: 1,
+          unitPrice: 160000,
+          catalogItemId: 'lens-3',
+        ),
+      ],
+      discount: 0,
+      paymentState: PaymentState.paid,
+      amountPaid: 160000,
+      createdAt: yesterday(3, 30),
+      createdById: 'staff-3',
+      createdByName: 'نورا خالد',
+    ),
+    Order(
+      id: 'order-1038',
+      orderNo: 1038,
+      customerName: 'طارق حسين',
+      customerPhone: '01566778899',
+      type: OrderType.frames,
+      status: OrderStatus.delivered,
+      lines: <OrderLine>[
+        OrderLine(
+          id: nextLine(),
+          description: 'إطار شمس رجالي',
+          quantity: 1,
+          unitPrice: 210000,
+          catalogItemId: 'frame-5',
+        ),
+      ],
+      discount: 0,
+      paymentState: PaymentState.partial,
+      amountPaid: 180000,
+      createdAt: yesterday(7, 15),
+      createdById: 'staff-2',
+      createdByName: 'محمد السيد',
+    ),
+    Order(
+      id: 'order-1039',
+      orderNo: 1039,
+      customerName: 'نهى كامل',
+      customerPhone: '01033445566',
+      type: OrderType.repair,
+      status: OrderStatus.delivered,
+      lines: <OrderLine>[
+        OrderLine(
+          id: nextLine(),
+          description: 'ضبط وتغيير مسامير',
+          quantity: 1,
+          unitPrice: 5000,
+          catalogItemId: 'repair-3',
+        ),
         OrderLine(
           id: nextLine(),
           description: 'جراب نضارة',
           quantity: 1,
-          unitPrice: 12000,
+          unitPrice: 55000,
           catalogItemId: 'acc-1',
         ),
       ],
       discount: 0,
       paymentState: PaymentState.paid,
-      amountPaid: 37000,
-      createdAt: daysAgo(1, 17, 30),
+      amountPaid: 60000,
+      createdAt: yesterday(10, 40),
       createdById: 'staff-2',
-      createdByName: 'مصطفى كامل',
-      repair: RepairDetails(
-        glassesType: 'نضارة طبية معدنية',
-        fault: 'الذراع اليمين مكسورة من المفصل',
-        deliveryDate: daysAgo(0, 12, 0),
-        notes: 'اتسلمت في نفس اليوم',
-      ),
+      createdByName: 'محمد السيد',
     ),
-  );
-
-  return orders;
+  ];
 }
 
-/// Seeded expenses. Today's two add up to 2,180, matching the design.
+/// Two expenses today and one yesterday, all small and ordinary.
 List<Expense> seedExpenses() {
   final DateTime now = DateTime.now();
   DateTime today(int hour, int minute) =>
       DateTime(now.year, now.month, now.day, hour, minute);
-  DateTime daysAgo(int days, int hour, int minute) =>
-      today(hour, minute).subtract(Duration(days: days));
+  DateTime yesterday(int hour, int minute) =>
+      today(hour, minute).subtract(const Duration(days: 1));
 
   return <Expense>[
     Expense(
@@ -495,83 +540,64 @@ List<Expense> seedExpenses() {
       category: 'أخرى',
       amount: 18000,
       date: today(14, 40),
-      enteredByName: 'نور الهدى',
+      enteredByName: 'نورا خالد',
     ),
     Expense(
       id: 'exp-2',
-      description: 'مستلزمات تغليف',
+      description: 'بوفيه الفرع',
       category: 'أخرى',
-      amount: 200000,
-      date: today(9, 30),
-      enteredByName: 'مصطفى كامل',
+      amount: 12000,
+      date: today(12, 10),
+      enteredByName: 'محمد السيد',
     ),
     Expense(
       id: 'exp-3',
-      description: 'حملة إعلانات إنستجرام',
-      category: 'تسويق',
-      amount: 150000,
-      date: daysAgo(1, 15, 0),
+      description: 'فاتورة كهرباء',
+      category: 'كهرباء',
+      amount: 45000,
+      date: yesterday(9, 30),
       enteredByName: 'أحمد حجازي',
     ),
     Expense(
       id: 'exp-4',
-      description: 'فاتورة كهرباء الشهر',
-      category: 'كهرباء',
-      amount: 285000,
-      date: daysAgo(2, 11, 0),
-      enteredByName: 'أحمد حجازي',
-    ),
-    Expense(
-      id: 'exp-5',
-      description: 'صيانة جهاز قياس النظر',
-      category: 'صيانة',
-      amount: 90000,
-      date: daysAgo(3, 13, 0),
-      enteredByName: 'نور الهدى',
-    ),
-    Expense(
-      id: 'exp-6',
-      description: 'إيجار المحل - الشهر الحالي',
-      category: 'إيجار',
-      amount: 900000,
-      date: daysAgo(5, 10, 0),
+      description: 'حملة إعلانات إنستجرام',
+      category: 'تسويق',
+      amount: 150000,
+      date: yesterday(16, 0),
       enteredByName: 'أحمد حجازي',
     ),
   ];
 }
 
-/// Two past shifts and the open one.
+/// One open shift today and one closed shift yesterday. Their collected
+/// amounts are not stored here: the repository works them out from the orders
+/// created while each shift was open.
 List<Shift> seedShifts() {
   final DateTime now = DateTime.now();
   final DateTime todayOpen = DateTime(now.year, now.month, now.day, 9);
+  final DateTime yesterdayOpen =
+      todayOpen.subtract(const Duration(days: 1)).subtract(const Duration(hours: 6));
+
   return <Shift>[
     Shift(
-      id: 'shift-3',
+      id: 'shift-2',
+      title: 'الوردية الصباحية',
       openedAt: todayOpen,
       openingCash: 300000,
-      collectedCash: 1324000,
+      collectedCash: 0,
       isOpen: true,
-      openedByName: 'مصطفى كامل',
-      sessionNo: 3,
-    ),
-    Shift(
-      id: 'shift-2',
-      openedAt: todayOpen.subtract(const Duration(hours: 12)),
-      closedAt: todayOpen.subtract(const Duration(minutes: 20)),
-      openingCash: 50000,
-      collectedCash: 425000,
-      isOpen: false,
-      openedByName: 'نور الهدى',
+      openedByName: 'محمد السيد',
       sessionNo: 2,
     ),
     Shift(
       id: 'shift-1',
-      openedAt: todayOpen.subtract(const Duration(days: 1, hours: 12)),
-      closedAt: todayOpen.subtract(const Duration(days: 1, minutes: 15)),
-      openingCash: 50000,
-      collectedCash: 268000,
+      title: 'وردية أمس',
+      openedAt: yesterdayOpen,
+      closedAt: yesterdayOpen.add(const Duration(hours: 8)),
+      openingCash: 250000,
+      collectedCash: 0,
       isOpen: false,
-      openedByName: 'مصطفى كامل',
+      openedByName: 'نورا خالد',
       sessionNo: 1,
     ),
   ];

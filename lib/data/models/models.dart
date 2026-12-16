@@ -319,6 +319,7 @@ class Shift {
     required this.collectedCash,
     required this.isOpen,
     required this.openedByName,
+    this.title = '',
     this.sessionNo = 1,
     this.closedAt,
   });
@@ -332,6 +333,9 @@ class Shift {
   final int collectedCash;
   final bool isOpen;
   final String openedByName;
+
+  /// The row label in the shifts table: الوردية الصباحية, وردية أمس.
+  final String title;
 
   /// Which shift of the day this is: الدور in the shifts table.
   final int sessionNo;
@@ -379,25 +383,58 @@ class MonthlySummary {
   int get profit => revenue - expenses;
 }
 
+/// The day's money, computed in one place from orders and expenses.
+///
+/// sales      sum of the day's order totals
+/// collected  sum of the amounts actually paid on those orders
+/// credit     sales - collected (الآجل)
+/// expenses   sum of the day's expenses
+/// net        sales - expenses (صافي اليوم)
+class DayFigures {
+  const DayFigures({
+    required this.sales,
+    required this.collected,
+    required this.expenses,
+    required this.orderCount,
+  });
+
+  final int sales;
+  final int collected;
+  final int expenses;
+  final int orderCount;
+
+  int get credit => sales - collected;
+
+  int get net => sales - expenses;
+
+  int get averageOrder => orderCount == 0 ? 0 : sales ~/ orderCount;
+}
+
 /// The numbers behind one day's report.
 class DailyReport {
   const DailyReport({
     required this.day,
-    required this.revenue,
-    required this.collected,
-    required this.expenses,
-    required this.orderCount,
+    required this.figures,
     required this.entries,
     this.salesCaption = '',
     this.expensesCaption = '',
   });
 
   final DateTime day;
-  final int revenue;
-  final int collected;
-  final int expenses;
-  final int orderCount;
+  final DayFigures figures;
   final List<TransactionEntry> entries;
+
+  int get revenue => figures.sales;
+
+  int get collected => figures.collected;
+
+  int get expenses => figures.expenses;
+
+  int get orderCount => figures.orderCount;
+
+  int get credit => figures.credit;
+
+  int get net => figures.net;
 
   /// Small captions under the KPI numbers, from the design's sample data.
   /// A real backend would replace them with a comparison to yesterday.

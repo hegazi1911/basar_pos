@@ -20,7 +20,7 @@ void main() {
         orders: orders,
         expenses: expenses,
         staff: MockStaffRepository(),
-        shifts: MockShiftRepository(),
+        shifts: MockShiftRepository(orders: orders),
         stock: MockStockRepository(),
         prices: MockPriceRepository(),
         reports: MockReportsRepository(orders: orders, expenses: expenses),

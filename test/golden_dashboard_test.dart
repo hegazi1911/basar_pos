@@ -28,7 +28,7 @@ AppServices _services() {
     orders: orders,
     expenses: expenses,
     staff: MockStaffRepository(),
-    shifts: MockShiftRepository(),
+    shifts: MockShiftRepository(orders: orders),
     stock: MockStockRepository(),
     prices: MockPriceRepository(),
     reports: MockReportsRepository(orders: orders, expenses: expenses),
@@ -72,6 +72,17 @@ Future<void> _loadFont() async {
   }
 }
 
+Future<void> _signIn(WidgetTester tester) async {
+  await tester.tap(find.text('مشرف الفرع'));
+  await tester.pump();
+  for (int i = 0; i < 4; i++) {
+    await tester.tap(find.text('1').first);
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 600));
+}
+
 void main() {
   testWidgets(
     'dashboard renders at 1400x1000',
@@ -86,18 +97,37 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 400));
 
-      await tester.tap(find.text('مشرف الفرع'));
-      await tester.pump();
-      for (int i = 0; i < 4; i++) {
-        await tester.tap(find.text('1').first);
-        await tester.pump();
-      }
+      await _signIn(tester);
+
+      await expectLater(
+        find.byType(BasarApp),
+        matchesGoldenFile('goldens/dashboard_1400x1000.png'),
+      );
+    },
+    skip: true,
+  );
+
+  testWidgets(
+    'إدارة اليومية renders at 1400x1000',
+    (WidgetTester tester) async {
+      await _loadFont();
+
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(BasarApp(services: _services()));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await _signIn(tester);
+      await tester.tap(find.text('إدارة اليومية'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 600));
 
       await expectLater(
         find.byType(BasarApp),
-        matchesGoldenFile('goldens/dashboard_1400x1000.png'),
+        matchesGoldenFile('goldens/shifts_1400x1000.png'),
       );
     },
     skip: true,

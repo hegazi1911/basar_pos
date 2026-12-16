@@ -144,7 +144,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _kpis(DailyReport? report) {
-    final int net = report == null ? 0 : report.revenue - report.expenses;
+    final int net = report?.net ?? 0;
     final String today = report?.salesCaption.isNotEmpty ?? false
         ? report!.salesCaption
         : Labels.longDate(DateTime.now());

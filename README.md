@@ -88,18 +88,22 @@ Breakpoints, so it also holds in a narrow browser:
    الدفع (نقدى / بطاقة), receipt print and share toggles, confirm.
 4. **إدارة الوردية** - shifts table (الدور، الموظف، وقت البدء، عهدة البداية،
    الرصيد المتوقع، الحالة) with إغلاق الوردية.
-5. **المشتريات** - every stock batch that came in, with supplier, model,
+5. **إدارة اليومية** - one full-width card: title and subtitle on the right,
+   a red-tinted إغلاق الوردية button top-left, and a plain table
+   (الوردية، الموظف، وقت البدء، عهدة البداية، رصيد المتوقع) with grey headers
+   and thin row separators.
+6. **المشتريات** - every stock batch that came in, with supplier, model,
    category, count, total cost and date, plus the month's purchase total.
-6. **المصروفات** - category filter chips (تسويق، كهرباء، صيانة، إيجار، أخرى،
+7. **المصروفات** - category filter chips (تسويق، كهرباء، صيانة، إيجار، أخرى،
    تصنيف جديد), إضافة مصروف, and the expenses table.
-7. **إدخال المخزون** - batch form (المورد، الموديل، الفئة، الكمية، سعر الشراء،
+8. **إدخال المخزون** - batch form (المورد، الموديل، الفئة، الكمية، سعر الشراء،
    الخصم، الإجمالي), stock status with a progress bar per category and a
    low-stock warning, and أحدث دفعات الإدخال.
-8. **إدارة الأسعار** - price table (البند، التصنيف، سعر البيع، آخر تحديث) and
+9. **إدارة الأسعار** - price table (البند، التصنيف، سعر البيع، آخر تحديث) and
    إضافة بند وتسعيره.
-9. **فريق العمل** - table (الموظف، الدور، الراتب، الوردية، الحالة) and
+10. **فريق العمل** - table (الموظف، الدور، الراتب، الوردية، الحالة) and
    إضافة موظف.
-10. **التقارير** - تقرير اليوم with a thermal-receipt export, الكشف الشهري
+11. **التقارير** - تقرير اليوم with a thermal-receipt export, الكشف الشهري
    الشامل with a CSV export, and the monthly figures.
 
 ## How it is put together
@@ -140,15 +144,37 @@ web/                                 Flutter web host page (lang="ar" dir="rtl")
 Money is an `int` of piastres (1 EGP = 100 piastres) everywhere, so totals
 never drift through floating point. `Fmt.money` formats it as `1,250.00 ج.م`.
 
-## What is mock
+## How the money is calculated
 
-The mock seed is arranged so the dashboard reads like the design: 24 orders
-today, 20,600 in sales, 16,240 collected, 2,180 in expenses, and the three
-newest movements are +1,270 مكتبة النخبة, -180 مصروف توصيل and +650 عميلات لو
-فات. `صافي اليوم` is sales minus expenses (18,420); the two small captions
-under the KPI numbers (12/14 and مقارنة بـ 5) come from the mock report as
-placeholder comparisons and are the first thing to replace with a real
-day-over-day figure.
+There is one calculator, `lib/data/calculations.dart` (`Figures`), and the
+dashboard, the shift card, the reports screen and the transactions list all read
+its output. No figure on a screen is typed in by hand.
+
+| figure | definition |
+|---|---|
+| إجمالي المبيعات | sum of `orders.total` for orders created that day |
+| المحصّل | sum of `orders.amountPaid` for those same orders |
+| الآجل | المبيعات - المحصّل |
+| إجمالي المصروفات | sum of `expenses.amount` dated that day |
+| صافي اليوم | المبيعات - المصروفات (not المحصّل - المصروفات) |
+| رصيد المتوقع للوردية | `openingCash` + the paid amounts of the orders created while that shift was open |
+| عدد الأوردرات | count of that day's orders |
+| متوسط الأوردر | المبيعات / عدد الأوردرات, 0 when there are no orders |
+
+A shift's collected amount is never stored: `MockShiftRepository` works it out
+from the orders inside the shift's window every time it is read, so closing a
+shift or creating an order moves the expected balance on its own.
+
+KPI captions come from the same data: the sales card shows the day's date, and
+the expenses card shows a comparison with yesterday ("أقل 85% من أمس") only when
+yesterday has expenses; otherwise the caption is empty. There are no
+placeholder captions.
+
+The mock seed is a small, consistent day: six orders today (two partly paid, one
+unpaid), two expenses today, one open shift, and three orders plus two expenses
+yesterday. Change the seed and every card follows.
+
+## What is mock
 
 Everything data-related. The mock repositories keep state in memory for the
 life of the page: a new order, expense, staff member, price row or stock batch
@@ -172,6 +198,8 @@ yet. The generated text is the real content a printer or a file will get.
 4. `AuthRepository.accounts()` goes away; sign-in becomes email and password.
 
 ## Visual check
+
+Two goldens: the dashboard and إدارة اليومية, both at 1400x1000.
 
 `test/golden_dashboard_test.dart` renders the dashboard at 1400x1000 with the
 bundled fonts loaded. It is skipped in a normal run because goldens depend on

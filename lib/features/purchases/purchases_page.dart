@@ -28,7 +28,9 @@ class _PurchasesPageState extends State<PurchasesPage> {
   }
 
   void _load() {
-    setState(() => _batches = AppScope.of(context).stock.batches(limit: 50));
+    setState(() {
+      _batches = AppScope.of(context).stock.batches(limit: 50);
+    });
   }
 
   @override

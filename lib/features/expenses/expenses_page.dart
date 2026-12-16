@@ -35,7 +35,9 @@ class ExpensesPageState extends State<ExpensesPage> {
   }
 
   void _load() {
-    setState(() => _expenses = AppScope.of(context).expenses.list());
+    setState(() {
+      _expenses = AppScope.of(context).expenses.list();
+    });
   }
 
   Future<void> addExpense() async {

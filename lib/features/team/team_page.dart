@@ -27,7 +27,9 @@ class _TeamPageState extends State<TeamPage> {
   }
 
   void _load() {
-    setState(() => _staff = AppScope.of(context).staff.list());
+    setState(() {
+      _staff = AppScope.of(context).staff.list();
+    });
   }
 
   Future<void> _addStaff() async {
