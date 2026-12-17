@@ -7,6 +7,7 @@ import '../../app/format.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../data/models/models.dart';
+import 'receipt_preview_dialog.dart';
 
 /// لون وأيقونة كل حالة، مستخدمين في القايمة والتفاصيل.
 Color statusColor(OrderStatus status) {
@@ -233,17 +234,24 @@ class _OrderDetailDialogState extends State<OrderDetailDialog> {
                       : AppColors.danger,
                 ),
                 const SizedBox(height: 14),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: OutlinedButton.icon(
-                    onPressed: _copyReceipt,
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: AppColors.border),
+                Row(
+                  children: <Widget>[
+                    FilledButton.icon(
+                      onPressed: () => showReceiptPreview(context, _order),
+                      icon: const Icon(Icons.print_outlined, size: 18),
+                      label: const Text('طباعة الإيصال'),
                     ),
-                    icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                    label: const Text('نسخ الإيصال'),
-                  ),
+                    const SizedBox(width: 10),
+                    OutlinedButton.icon(
+                      onPressed: _copyReceipt,
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        side: const BorderSide(color: AppColors.border),
+                      ),
+                      icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                      label: const Text('نسخ الإيصال'),
+                    ),
+                  ],
                 ),
                 if (widget.readOnly) ...<Widget>[
                   const SizedBox(height: 10),

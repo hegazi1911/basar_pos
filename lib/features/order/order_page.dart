@@ -12,6 +12,7 @@ import 'basket_panel.dart';
 import 'frame_grid.dart';
 import 'payment_dialog.dart';
 import 'prescription_table.dart';
+import '../orders/receipt_preview_dialog.dart';
 
 /// إنشاء طلب العميل: type, customer, prescription, frame, notes and the basket.
 class OrderPage extends StatefulWidget {
@@ -293,16 +294,19 @@ class OrderPageState extends State<OrderPage> {
       if (!mounted) {
         return;
       }
-      if (outcome.printReceipt || outcome.shareReceipt) {
+      if (outcome.shareReceipt) {
         await Clipboard.setData(
           ClipboardData(text: Exports.orderReceipt(order)),
         );
       }
       _toast(
-        outcome.printReceipt || outcome.shareReceipt
+        outcome.shareReceipt
             ? 'تم حفظ الأوردر #${order.orderNo} ونسخ الإيصال'
             : 'تم حفظ الأوردر #${order.orderNo}',
       );
+      if (outcome.printReceipt) {
+        await showReceiptPreview(context, order);
+      }
       _reset();
       widget.onSaved();
     } catch (error) {
