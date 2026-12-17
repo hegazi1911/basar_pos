@@ -1,0 +1,29 @@
+# Netlify settings for بصار POS.
+#
+# If the site is connected to the GitHub repo, Netlify needs a build image that
+# has Flutter installed; the command below is what it should run.
+# If the site is deployed by uploading the build/web folder (drag and drop or
+# the CLI), Netlify skips the build and serves the folder as it is; the
+# redirects below still apply.
+[build]
+  publish = "build/web"
+  command = "flutter build web --release --dart-define=BASAR_LIVE=true"
+
+# The app is a single page. Anything that is not a real file falls back to
+# index.html, so a refresh or a deep link never shows Netlify's 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# A new deploy must be picked up immediately, not after the service worker
+# expires from the browser cache.
+[[headers]]
+  for = "/flutter_service_worker.js"
+  [headers.values]
+    Cache-Control = "no-cache, max-age=0"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache, max-age=0"

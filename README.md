@@ -268,6 +268,23 @@ the net by a trigger, so a return is another movement with reason 'return'.
   (`stock_movements.stock_item_id` is `on delete restrict`), so a client that
   skips the app cannot erase the history either.
 
+## نشر الموقع (Netlify)
+
+Netlify serves the app from the site root, so the build has no `--base-href`:
+
+```bash
+flutter build web --release --dart-define=BASAR_LIVE=true
+```
+
+`netlify.toml` holds the publish directory (`build/web`), the build command,
+the single-page fallback (`/* → /index.html 200`, so a refresh never 404s) and
+no-cache headers for `index.html` and the service worker.
+
+To publish without connecting the repo: build, then upload the `build/web`
+folder (or a zip of it) at app.netlify.com/drop. The app has no path-based
+routing, so the only URL it ever uses is `/`; the redirect only covers a
+hand-typed address.
+
 ## Live data (Supabase)
 
 The app ships with two sets of repositories behind the same interfaces:
