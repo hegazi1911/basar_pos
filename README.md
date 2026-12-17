@@ -233,6 +233,12 @@ flutter test --update-goldens --run-skipped test/golden_dashboard_test.dart
   font (the system font is used).
 
 
+## الصلاحيات في القايمة
+
+- **موظف مبيعات**: بيدخل على «إنشاء طلب العميل» على طول، والقايمة فيها الشاشة دي
+  بس. ده تنقّل في التطبيق فقط؛ سياسات قاعدة البيانات زي ما هي.
+- **مشرف الفرع**: كل الشاشات زي ما كانت.
+
 ## الطلبات (order tracking)
 
 `الطلبات` in the sidebar lists every order the signed-in person may see, with

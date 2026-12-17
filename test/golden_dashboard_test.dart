@@ -78,6 +78,17 @@ Future<void> _loadFont() async {
   }
 }
 
+Future<void> _signInEmployee(WidgetTester tester) async {
+  await tester.tap(find.text('موظف مبيعات'));
+  await tester.pump();
+  for (int i = 0; i < 4; i++) {
+    await tester.tap(find.text('2').first);
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 600));
+}
+
 Future<void> _signIn(WidgetTester tester) async {
   await tester.tap(find.text('مشرف الفرع'));
   await tester.pump();
@@ -378,6 +389,28 @@ void main() {
       await expectLater(
         find.byType(BasarApp),
         matchesGoldenFile('goldens/prices_edited_1400x1000.png'),
+      );
+    },
+    skip: true,
+  );
+
+  testWidgets(
+    'شاشة الموظف بعد الدخول renders at 1400x1000',
+    (WidgetTester tester) async {
+      await _loadFont();
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(BasarApp(services: _services()));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await _signInEmployee(tester);
+
+      await expectLater(
+        find.byType(BasarApp),
+        matchesGoldenFile('goldens/employee_view_1400x1000.png'),
       );
     },
     skip: true,

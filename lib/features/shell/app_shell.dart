@@ -36,6 +36,11 @@ class _AppShellState extends State<AppShell> {
     super.didChangeDependencies();
     if (!_started) {
       _started = true;
+      // الموظف بيبدأ من إنشاء الطلب، والمشرف من لوحة الإدارة.
+      final Staff? staff = AppScope.of(context).session.staff;
+      if (staff != null && !staff.isSupervisor) {
+        _page = AppPage.order;
+      }
       _reloadShift();
     }
   }
@@ -124,6 +129,10 @@ class _AppShellState extends State<AppShell> {
   }
 
   Widget _body() {
+    final Staff? viewer = AppScope.of(context).session.staff;
+    if (viewer != null && !viewer.isSupervisor && _page != AppPage.order) {
+      return OrderPage(onSaved: () {});
+    }
     switch (_page) {
       case AppPage.dashboard:
         return DashboardPage(
@@ -264,7 +273,9 @@ class _Sidebar extends StatelessWidget {
             child: ListView(
               padding: EdgeInsets.zero,
               children: <Widget>[
-                for (final NavItem item in navItems)
+                for (final NavItem item in navItemsFor(
+                  staff?.role ?? StaffRole.employee,
+                ))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: _SidebarTile(

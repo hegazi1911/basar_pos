@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/models/models.dart';
+
 /// Every screen the sidebar can open.
 enum AppPage {
   dashboard,
@@ -34,6 +36,17 @@ const List<NavItem> navItems = <NavItem>[
   NavItem(AppPage.team, 'فريق العمل', Icons.groups_outlined),
   NavItem(AppPage.reports, 'التقارير', Icons.bar_chart_outlined),
 ];
+
+/// What the sidebar shows for a role. An employee works the counter: the order
+/// screen and nothing else. The supervisor keeps the whole shop.
+List<NavItem> navItemsFor(StaffRole role) {
+  if (role == StaffRole.supervisor) {
+    return navItems;
+  }
+  return navItems
+      .where((NavItem item) => item.page == AppPage.order)
+      .toList(growable: false);
+}
 
 String pageTitle(AppPage page) {
   for (final NavItem item in navItems) {

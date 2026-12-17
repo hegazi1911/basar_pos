@@ -37,6 +37,8 @@ Future<void> _signIn(WidgetTester tester, String roleLabel) async {
     await tester.pump();
   }
   await tester.pumpAndSettle();
+  // The screen the shell lands on loads its own data after sign-in.
+  await tester.pump(const Duration(milliseconds: 600));
 }
 
 void main() {
