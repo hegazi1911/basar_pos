@@ -14,6 +14,7 @@ class OrderDraft {
     this.prescription,
     this.repair,
     this.notes = '',
+    this.promisedAt,
   });
 
   final String customerName;
@@ -24,6 +25,7 @@ class OrderDraft {
   final Prescription? prescription;
   final RepairDetails? repair;
   final String notes;
+  final DateTime? promisedAt;
 
   int get subtotal =>
       lines.fold<int>(0, (int sum, OrderLine line) => sum + line.total);

@@ -13,6 +13,7 @@ import '../reports/reports_page.dart';
 import '../shifts/shifts_page.dart';
 import '../stock/stock_entry_page.dart';
 import '../team/team_page.dart';
+import '../orders/orders_page.dart';
 import 'app_page.dart';
 
 /// The tablet / desktop shell: sidebar on the right, top bar, and the page
@@ -132,6 +133,8 @@ class _AppShellState extends State<AppShell> {
         );
       case AppPage.order:
         return OrderPage(onSaved: () => setState(() => _page = AppPage.dashboard));
+      case AppPage.orders:
+        return const OrdersPage();
       case AppPage.shifts:
         return ShiftsPage(onShiftChanged: _reloadShift);
       case AppPage.purchases:

@@ -138,6 +138,7 @@ class MockOrdersRepository implements OrdersRepository {
       prescription: draft.prescription,
       repair: draft.repair,
       notes: draft.notes,
+      promisedAt: draft.promisedAt,
     );
     _nextOrderNo++;
     _orders.insert(0, order);

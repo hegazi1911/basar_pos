@@ -7,8 +7,9 @@ import 'row_mapping.dart';
 
 const String _orderSelect = 'id, order_no, customer_name, customer_phone, '
     'type, status, notes, subtotal, discount, total, payment_state, '
-    'amount_paid, created_at, created_by, staff(name), '
-    'items:order_items(id, description, quantity, unit_price, stock_item_id), '
+    'amount_paid, created_at, created_by, promised_at, staff(name), '
+    'items:order_items(id, description, quantity, unit_price, stock_item_id, '
+    'lens_type, lens_index, coating, tint), '
     'prescription:lens_prescriptions(eye, sph, cyl, axis, add_power, pd), '
     'repair:repairs(glasses_type, fault, delivery_date, notes)';
 
@@ -119,6 +120,8 @@ class SupabaseOrdersRepository implements OrdersRepository {
           'payment_state': 'unpaid',
           'amount_paid': 0,
           'created_by': createdBy.id,
+          'promised_at':
+              draft.promisedAt?.toIso8601String().split('T').first,
         })
         .select('id')
         .single();
@@ -136,8 +139,29 @@ class SupabaseOrdersRepository implements OrdersRepository {
             'description': line.description,
             'quantity': line.quantity,
             'unit_price': pounds(line.unitPrice),
+            'lens_type': line.lensType.isEmpty ? null : line.lensType,
+            'lens_index': line.lensIndex.isEmpty ? null : line.lensIndex,
+            'coating': line.coating.isEmpty ? null : line.coating,
+            'tint': line.tint.isEmpty ? null : line.tint,
           },
       ]);
+    }
+
+    // كل بند مربوط بصنف مخزون بينزل حركة صرف، والمخزون بيتحدّث بالحركة نفسها
+    // (trigger في 003_order_workflow.sql)، عشان المرتجع بعدين يبقى ممكن.
+    final List<Map<String, dynamic>> movements = <Map<String, dynamic>>[
+      for (final OrderLine line in draft.lines)
+        if (line.catalogItemId != null)
+          <String, dynamic>{
+            'stock_item_id': line.catalogItemId,
+            'delta': -line.quantity,
+            'reason': 'sale',
+            'order_id': orderId,
+            'created_by': createdBy.id,
+          },
+    ];
+    if (movements.isNotEmpty) {
+      await _db.from('stock_movements').insert(movements);
     }
 
     final Prescription? prescription = draft.prescription;

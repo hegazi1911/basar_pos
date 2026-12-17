@@ -84,6 +84,10 @@ class Fmt {
         return 'مستني';
       case OrderStatus.inProgress:
         return 'جاري التنفيذ';
+      case OrderStatus.labOrdered:
+        return 'في المعمل';
+      case OrderStatus.labReceived:
+        return 'وصل من المعمل';
       case OrderStatus.ready:
         return 'جاهز';
       case OrderStatus.delivered:
@@ -264,4 +268,29 @@ class Clock {
     }
     return 'ليلية';
   }
+}
+
+/// الخيارات الثابتة لمواصفات العدسة. المخزن بيحفظ النص، والقوايم هنا عشان
+/// الشاشة تختار من نفسه بدل ما كل واحد يكتب حاجة مختلفة.
+class LensOptions {
+  const LensOptions._();
+
+  static const List<String> types = <String>[
+    'سنجل فيجن',
+    'بيفوكال',
+    'بروجريسيف',
+  ];
+  static const List<String> indexes = <String>['1.56', '1.61', '1.67'];
+  static const List<String> coatings = <String>[
+    'بدون طلاء',
+    'مضاد للانعكاس',
+    'بلو كت',
+    'مضاد للخدش',
+  ];
+  static const List<String> tints = <String>[
+    'بدون صبغة',
+    'بني فاتح',
+    'رمادي',
+    'فوتوكروميك',
+  ];
 }

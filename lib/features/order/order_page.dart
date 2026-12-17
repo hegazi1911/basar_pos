@@ -33,6 +33,14 @@ class OrderPageState extends State<OrderPage> {
       GlobalKey<PrescriptionTableState>();
 
   OrderType _type = OrderType.prescription;
+  CatalogItem? _lens;
+  String? _lensLineId;
+  String _lensType = LensOptions.types.first;
+  String _lensIndex = LensOptions.indexes.first;
+  String _coating = LensOptions.coatings.first;
+  String _tint = LensOptions.tints.first;
+  Future<List<CatalogItem>>? _lensChoices;
+  DateTime? _promisedDate;
   Prescription _prescription =
       const Prescription(right: EyePrescription(), left: EyePrescription());
   CatalogItem? _frame;
@@ -50,6 +58,7 @@ class OrderPageState extends State<OrderPage> {
     if (!_started) {
       _started = true;
       _loadOrderNo();
+      _lensChoices = AppScope.of(context).catalog.lensOptions();
     }
   }
 
@@ -110,6 +119,46 @@ class OrderPageState extends State<OrderPage> {
     });
   }
 
+  /// المواصفات بتتحفظ على بند العدسة نفسه، واللي بيختارها هو اللي بيتبعت
+  /// للمعمل.
+  void _applyLensSpec() {
+    final String? id = _lensLineId;
+    if (id == null) {
+      return;
+    }
+    final int index = _lines.indexWhere((OrderLine line) => line.id == id);
+    if (index < 0) {
+      return;
+    }
+    _lines[index] = _lines[index].copyWith(
+      lensType: _lensType,
+      lensIndex: _lensIndex,
+      coating: _coating,
+      tint: _tint,
+    );
+  }
+
+  void _selectLens(CatalogItem item) {
+    setState(() {
+      _lens = item;
+      _seq++;
+      final OrderLine line = OrderLine(
+        id: 'line-$_seq',
+        description: item.name,
+        quantity: 1,
+        unitPrice: item.salePrice,
+        catalogItemId: item.id,
+      );
+      // بند عدسة واحد بس: لو العميل غيّر العدسة بنستبدل البند مش نضيفه.
+      if (_lensLineId != null) {
+        _lines.removeWhere((OrderLine item) => item.id == _lensLineId);
+      }
+      _lensLineId = line.id;
+      _lines.add(line);
+      _applyLensSpec();
+    });
+  }
+
   void _setQuantity(String lineId, int quantity) {
     final int index =
         _lines.indexWhere((OrderLine line) => line.id == lineId);
@@ -132,6 +181,19 @@ class OrderPageState extends State<OrderPage> {
         _frame = null;
       }
     });
+  }
+
+  Future<void> _pickPromisedDate() async {
+    final DateTime now = DateTime.now();
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _promisedDate ?? now.add(const Duration(days: 3)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (picked != null) {
+      setState(() => _promisedDate = picked);
+    }
   }
 
   Future<void> _pickDate() async {
@@ -158,7 +220,10 @@ class OrderPageState extends State<OrderPage> {
       _prescription =
           const Prescription(right: EyePrescription(), left: EyePrescription());
       _frame = null;
+      _lens = null;
+      _lensLineId = null;
       _deliveryDate = null;
+      _promisedDate = null;
       _lines.clear();
       _discount = '';
       _type = OrderType.prescription;
@@ -205,6 +270,7 @@ class OrderPageState extends State<OrderPage> {
         lines: List<OrderLine>.unmodifiable(_lines),
         discount: _discountValue,
         notes: _notes.text.trim(),
+        promisedAt: _type == OrderType.repair ? _deliveryDate : _promisedDate,
         prescription: _type == OrderType.prescription ? _prescription : null,
         repair: _type == OrderType.repair
             ? RepairDetails(
@@ -267,6 +333,8 @@ class OrderPageState extends State<OrderPage> {
               if (_type == OrderType.prescription) ...<Widget>[
                 const SizedBox(height: 16),
                 _prescriptionCard(),
+                const SizedBox(height: 16),
+                _lensCard(),
               ],
               if (_type == OrderType.frames) ...<Widget>[
                 const SizedBox(height: 16),
@@ -275,6 +343,10 @@ class OrderPageState extends State<OrderPage> {
               if (_type == OrderType.repair) ...<Widget>[
                 const SizedBox(height: 16),
                 _repairCard(),
+              ],
+              if (_type != OrderType.repair) ...<Widget>[
+                const SizedBox(height: 16),
+                _promisedCard(),
               ],
               const SizedBox(height: 16),
               _notesCard(),
@@ -475,6 +547,189 @@ class OrderPageState extends State<OrderPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _promisedCard() {
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const SectionTitle(
+            'التسليم',
+            subtitle: 'التاريخ اللي العميل هيستلم فيه',
+          ),
+          InkWell(
+            onTap: _pickPromisedDate,
+            borderRadius: BorderRadius.circular(12),
+            child: InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'تاريخ التسليم',
+                suffixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+              ),
+              child: Text(
+                _promisedDate == null
+                    ? 'مش محدد'
+                    : Fmt.date(_promisedDate!),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _lensCard() {
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SectionTitle(
+            'العدسة',
+            subtitle: _lens == null
+                ? 'اختار العدسة من قايمة الأسعار'
+                : '${_lens!.name} · ${Fmt.money(_lens!.salePrice)}',
+          ),
+          FutureBuilder<List<CatalogItem>>(
+            future: _lensChoices,
+            builder: (
+              BuildContext context,
+              AsyncSnapshot<List<CatalogItem>> snapshot,
+            ) {
+              final List<CatalogItem> items =
+                  snapshot.data ?? const <CatalogItem>[];
+              if (items.isEmpty) {
+                return const Text(
+                  'مفيش عدسات مسعّرة في المخزن',
+                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                );
+              }
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final CatalogItem item in items)
+                    ChoiceChip(
+                      selected: _lens?.id == item.id,
+                      onSelected: (_) => _selectLens(item),
+                      label: Text(
+                        '${item.name} · ${Fmt.money(item.salePrice)}',
+                      ),
+                      labelStyle: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: _lens?.id == item.id
+                            ? AppColors.primary
+                            : AppColors.textPrimary,
+                      ),
+                      selectedColor: AppColors.primarySoft,
+                      backgroundColor: Colors.white,
+                      side: BorderSide(
+                        color: _lens?.id == item.id
+                            ? AppColors.primary
+                            : AppColors.border,
+                      ),
+                      showCheckmark: false,
+                    ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _specDropdown(
+                  label: 'نوع العدسة',
+                  value: _lensType,
+                  options: LensOptions.types,
+                  onChanged: (String value) {
+                    setState(() => _lensType = value);
+                    _applyLensSpec();
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _specDropdown(
+                  label: 'معامل الانكسار',
+                  value: _lensIndex,
+                  options: LensOptions.indexes,
+                  onChanged: (String value) {
+                    setState(() => _lensIndex = value);
+                    _applyLensSpec();
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _specDropdown(
+                  label: 'الطلاء',
+                  value: _coating,
+                  options: LensOptions.coatings,
+                  onChanged: (String value) {
+                    setState(() => _coating = value);
+                    _applyLensSpec();
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _specDropdown(
+                  label: 'الصبغة',
+                  value: _tint,
+                  options: LensOptions.tints,
+                  onChanged: (String value) {
+                    setState(() => _tint = value);
+                    _applyLensSpec();
+                  },
+                ),
+              ),
+            ],
+          ),
+          if (_lens == null) ...<Widget>[
+            const SizedBox(height: 8),
+            const Text(
+              'اختار العدسة الأول، والمواصفات هتتحفظ على بندها',
+              style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _specDropdown({
+    required String label,
+    required String value,
+    required List<String> options,
+    required ValueChanged<String> onChanged,
+  }) {
+    return InputDecorator(
+      decoration: InputDecoration(labelText: label),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          isDense: true,
+          isExpanded: true,
+          items: <DropdownMenuItem<String>>[
+            for (final String option in options)
+              DropdownMenuItem<String>(
+                value: option,
+                child: Text(option),
+              ),
+          ],
+          onChanged: (String? next) {
+            if (next != null) {
+              onChanged(next);
+            }
+          },
+        ),
       ),
     );
   }

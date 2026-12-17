@@ -233,6 +233,28 @@ flutter test --update-goldens --run-skipped test/golden_dashboard_test.dart
   font (the system font is used).
 
 
+## الطلبات (order tracking)
+
+`الطلبات` in the sidebar lists every order the signed-in person may see, with
+filters (اليوم / في المعمل / جاهز / تم التسليم / الكل), the workshop status, the
+promised date and the remaining balance. `تفاصيل` opens the order with its
+lines, lens specification, prescription and the buttons that move the status:
+
+```
+pending (مستني) → in_progress (جاري التنفيذ) → lab_ordered (في المعمل)
+→ lab_received (وصل من المعمل) → ready (جاهز) → delivered (اتسلم)
+```
+
+`cancelled` is reachable from any state. "متأخر" is computed: the promised date
+has passed and the order is not delivered yet.
+
+The lens card on إنشاء طلب العميل stores نوع العدسة / معامل الانكسار / الطلاء /
+الصبغة on the order line (`order_items.lens_type, lens_index, coating, tint`).
+
+Every sold line with a stock item writes a `stock_movements` row
+(delta = -quantity, reason 'sale', order_id); `stock_items.quantity` is kept as
+the net by a trigger, so a return is another movement with reason 'return'.
+
 ## Live data (Supabase)
 
 The app ships with two sets of repositories behind the same interfaces:
@@ -252,7 +274,8 @@ flutter build web --release --dart-define=BASAR_LIVE=true
 
 1. Open the Supabase dashboard for project `zxnjtupggcilavoixptn`.
 2. SQL editor → run `supabase/schema.sql` (already applied).
-3. SQL editor → run `supabase/002_seed.sql`. It creates the branch, three staff
+3. SQL editor → run `supabase/003_order_workflow.sql` (order tracking, lens
+   specification, stock movements), then `supabase/002_seed.sql`. It creates the branch, three staff
    accounts and a handful of frames, lenses, services and an accessory.
    Creating auth users needs the service role key, which the app never holds,
    so this step is manual. The file is safe to re-run: it also repairs the

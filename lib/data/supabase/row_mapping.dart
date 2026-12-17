@@ -119,6 +119,8 @@ String dbType(OrderType type) => _dbByType[type] ?? 'prescription';
 const Map<String, OrderStatus> _statusByDb = <String, OrderStatus>{
   'pending': OrderStatus.pending,
   'in_progress': OrderStatus.inProgress,
+  'lab_ordered': OrderStatus.labOrdered,
+  'lab_received': OrderStatus.labReceived,
   'ready': OrderStatus.ready,
   'delivered': OrderStatus.delivered,
   'cancelled': OrderStatus.cancelled,
@@ -127,6 +129,8 @@ const Map<String, OrderStatus> _statusByDb = <String, OrderStatus>{
 const Map<OrderStatus, String> _dbByStatus = <OrderStatus, String>{
   OrderStatus.pending: 'pending',
   OrderStatus.inProgress: 'in_progress',
+  OrderStatus.labOrdered: 'lab_ordered',
+  OrderStatus.labReceived: 'lab_received',
   OrderStatus.ready: 'ready',
   OrderStatus.delivered: 'delivered',
   OrderStatus.cancelled: 'cancelled',
@@ -161,6 +165,10 @@ Order orderFromRow(dynamic row) {
       quantity: _int(line['quantity']) ?? 1,
       unitPrice: money(line['unit_price']),
       catalogItemId: line['stock_item_id'] as String?,
+      lensType: _text(line['lens_type']),
+      lensIndex: _text(line['lens_index']),
+      coating: _text(line['coating']),
+      tint: _text(line['tint']),
     );
   }).toList();
 
@@ -228,6 +236,7 @@ Order orderFromRow(dynamic row) {
           ),
     repair: repair,
     notes: _text(map['notes']),
+    promisedAt: map['promised_at'] == null ? null : _date(map['promised_at']),
   );
 }
 

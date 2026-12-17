@@ -266,7 +266,7 @@ List<Order> seedOrders() {
     return 'line-$seq';
   }
 
-  return <Order>[
+  final List<Order> orders = <Order>[
     Order(
       id: 'order-1041',
       orderNo: 1041,
@@ -360,7 +360,7 @@ List<Order> seedOrders() {
       customerName: 'عميلات لو فات',
       customerPhone: '01004455667',
       type: OrderType.prescription,
-      status: OrderStatus.ready,
+      status: OrderStatus.labOrdered,
       lines: <OrderLine>[
         OrderLine(
           id: nextLine(),
@@ -410,7 +410,7 @@ List<Order> seedOrders() {
       customerName: 'محمود عادل',
       customerPhone: '01099887766',
       type: OrderType.prescription,
-      status: OrderStatus.delivered,
+      status: OrderStatus.labReceived,
       lines: <OrderLine>[
         OrderLine(
           id: nextLine(),
@@ -548,6 +548,37 @@ List<Order> seedOrders() {
       createdById: 'staff-2',
       createdByName: 'محمد السيد',
     ),
+  ];
+
+  // المواصفات على بنود العدسات، والتاريخ اللي العميل هيستلم فيه. كل تاريخ
+  // محسوب من تاريخ الأوردر نفسه، مفيش رقم مكتوب بالإيد.
+  const Map<String, List<String>> lensSpecs = <String, List<String>>{
+    'order-1041': <String>['سنجل فيجن', '1.61', 'بلو كت', 'بدون صبغة'],
+    'order-1044': <String>['سنجل فيجن', '1.56', 'بدون طلاء', 'بدون صبغة'],
+    'order-1046': <String>['سنجل فيجن', '1.67', 'مضاد للانعكاس', 'فوتوكروميك'],
+    'order-1037': <String>['بروجريسيف', '1.67', 'مضاد للانعكاس', 'بدون صبغة'],
+  };
+
+  return <Order>[
+    for (final Order order in orders)
+      order.copyWith(
+        promisedAt: order.promisedAt ??
+            order.createdAt.add(const Duration(days: 2)),
+        lines: <OrderLine>[
+          for (final OrderLine line in order.lines)
+            if (line.catalogItemId != null &&
+                line.catalogItemId!.startsWith('lens') &&
+                lensSpecs[order.id] != null)
+              line.copyWith(
+                lensType: lensSpecs[order.id]![0],
+                lensIndex: lensSpecs[order.id]![1],
+                coating: lensSpecs[order.id]![2],
+                tint: lensSpecs[order.id]![3],
+              )
+            else
+              line,
+        ],
+      ),
   ];
 }
 

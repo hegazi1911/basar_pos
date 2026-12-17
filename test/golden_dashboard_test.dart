@@ -262,4 +262,82 @@ void main() {
     },
     skip: true,
   );
+
+  testWidgets(
+    'الطلبات renders at 1400x1000',
+    (WidgetTester tester) async {
+      await _loadFont();
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(BasarApp(services: _services()));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await _signIn(tester);
+      await tester.tap(find.text('الطلبات').first);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      await expectLater(
+        find.byType(BasarApp),
+        matchesGoldenFile('goldens/orders_1400x1000.png'),
+      );
+    },
+    skip: true,
+  );
+
+  testWidgets(
+    'تفاصيل الأوردر renders at 1400x1000',
+    (WidgetTester tester) async {
+      await _loadFont();
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(BasarApp(services: _services()));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await _signIn(tester);
+      await tester.tap(find.text('الطلبات').first);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('تفاصيل').first);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      await expectLater(
+        find.byType(BasarApp),
+        matchesGoldenFile('goldens/order_detail_1400x1000.png'),
+      );
+    },
+    skip: true,
+  );
+
+  testWidgets(
+    'إنشاء طلب العميل renders at 1400x1000',
+    (WidgetTester tester) async {
+      await _loadFont();
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(BasarApp(services: _services()));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await _signIn(tester);
+      await tester.tap(find.text('إنشاء طلب العميل').first);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      await expectLater(
+        find.byType(BasarApp),
+        matchesGoldenFile('goldens/order_page_1400x1000.png'),
+      );
+    },
+    skip: true,
+  );
 }

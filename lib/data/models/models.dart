@@ -7,7 +7,15 @@ enum StaffRole { employee, supervisor }
 
 enum OrderType { prescription, frames, repair }
 
-enum OrderStatus { pending, inProgress, ready, delivered, cancelled }
+enum OrderStatus {
+  pending,
+  inProgress,
+  labOrdered,
+  labReceived,
+  ready,
+  delivered,
+  cancelled,
+}
 
 enum PaymentState { unpaid, partial, paid }
 
@@ -166,6 +174,10 @@ class OrderLine {
     required this.quantity,
     required this.unitPrice,
     this.catalogItemId,
+    this.lensType = '',
+    this.lensIndex = '',
+    this.coating = '',
+    this.tint = '',
   });
 
   final String id;
@@ -176,15 +188,52 @@ class OrderLine {
   final int unitPrice;
   final String? catalogItemId;
 
+  /// مواصفات العدسة: النوع، معامل الانكسار، الطلاء، الصبغة. Only lens lines
+  /// carry these; the lab works from them, so they are stored per line, not
+  /// as one note on the order.
+  final String lensType;
+  final String lensIndex;
+  final String coating;
+  final String tint;
+
+  bool get hasLensSpec =>
+      lensType.isNotEmpty ||
+      lensIndex.isNotEmpty ||
+      coating.isNotEmpty ||
+      tint.isNotEmpty;
+
+  /// "سنجل فيجن · 1.61 · بلو كت" — the parts that are set, in order.
+  String get lensSpecSummary {
+    final List<String> parts = <String>[
+      if (lensType.isNotEmpty) lensType,
+      if (lensIndex.isNotEmpty) lensIndex,
+      if (coating.isNotEmpty) coating,
+      if (tint.isNotEmpty) tint,
+    ];
+    return parts.join(' · ');
+  }
+
   int get total => quantity * unitPrice;
 
-  OrderLine copyWith({int? quantity, String? description, int? unitPrice}) {
+  OrderLine copyWith({
+    int? quantity,
+    String? description,
+    int? unitPrice,
+    String? lensType,
+    String? lensIndex,
+    String? coating,
+    String? tint,
+  }) {
     return OrderLine(
       id: id,
       description: description ?? this.description,
       quantity: quantity ?? this.quantity,
       unitPrice: unitPrice ?? this.unitPrice,
       catalogItemId: catalogItemId,
+      lensType: lensType ?? this.lensType,
+      lensIndex: lensIndex ?? this.lensIndex,
+      coating: coating ?? this.coating,
+      tint: tint ?? this.tint,
     );
   }
 }
@@ -221,6 +270,7 @@ class Order {
     this.prescription,
     this.repair,
     this.notes = '',
+    this.promisedAt,
   });
 
   final String id;
@@ -242,6 +292,10 @@ class Order {
   final RepairDetails? repair;
   final String notes;
 
+  /// التاريخ اللي العميل هيستلم فيه. Drives the orders list and the late
+  /// warning; repairs also carry it inside [repair].
+  final DateTime? promisedAt;
+
   int get subtotal => lines.fold<int>(0, (int sum, OrderLine line) => sum + line.total);
 
   int get total => math.max(0, subtotal - discount);
@@ -254,6 +308,8 @@ class Order {
     OrderStatus? status,
     PaymentState? paymentState,
     int? amountPaid,
+    List<OrderLine>? lines,
+    DateTime? promisedAt,
   }) {
     return Order(
       id: id,
@@ -262,7 +318,7 @@ class Order {
       customerPhone: customerPhone,
       type: type,
       status: status ?? this.status,
-      lines: lines,
+      lines: lines ?? this.lines,
       discount: discount,
       paymentState: paymentState ?? this.paymentState,
       amountPaid: amountPaid ?? this.amountPaid,
@@ -272,6 +328,7 @@ class Order {
       prescription: prescription,
       repair: repair,
       notes: notes,
+      promisedAt: promisedAt ?? this.promisedAt,
     );
   }
 }
