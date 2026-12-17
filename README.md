@@ -255,8 +255,20 @@ flutter build web --release --dart-define=BASAR_LIVE=true
 3. SQL editor → run `supabase/002_seed.sql`. It creates the branch, three staff
    accounts and a handful of frames, lenses, services and an accessory.
    Creating auth users needs the service role key, which the app never holds,
-   so this step is manual.
-4. Sign in with PIN `1111` (مدير الفرع), `2222` or `3333` (موظف مبيعات).
+   so this step is manual. The file is safe to re-run: it also repairs the
+   `auth.users` token columns, which must be empty strings rather than NULL or
+   every password grant fails with `Database error querying schema`.
+4. Run the live app and sign in:
+
+   ```bash
+   flutter run -d chrome --dart-define=BASAR_LIVE=true
+   ```
+
+   | PIN | who | role |
+   | --- | --- | --- |
+   | `1111` | أحمد منصور | supervisor (مدير الفرع) |
+   | `2222` | محمد السيد | employee (موظف مبيعات) |
+   | `3333` | نورا خالد | employee (موظفة مبيعات) |
 
 ### How sign-in works
 

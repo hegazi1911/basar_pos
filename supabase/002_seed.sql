@@ -40,9 +40,14 @@ begin
     if v_user_id is null then
       v_user_id := gen_random_uuid();
 
+      -- GoTrue reads these four token columns as text and errors with
+      -- "Database error querying schema" on a password grant when they are
+      -- NULL, so they are written as empty strings, not left to the default.
       insert into auth.users (
         instance_id, id, aud, role, email, encrypted_password,
         email_confirmed_at, created_at, updated_at,
+        confirmation_token, recovery_token, email_change,
+        email_change_token_new,
         raw_app_meta_data, raw_user_meta_data
       ) values (
         '00000000-0000-0000-0000-000000000000',
@@ -50,6 +55,7 @@ begin
         r.pin || '@basar.local',
         crypt(r.pin || 'basar', gen_salt('bf')),
         now(), now(), now(),
+        '', '', '', '',
         jsonb_build_object('provider', 'email', 'providers', array['email']),
         jsonb_build_object('name', r.name)
       );
@@ -77,6 +83,21 @@ begin
           branch_id = coalesce(public.staff.branch_id, excluded.branch_id);
   end loop;
 end $$;
+
+-- 2b. Repair: existing accounts created before the fix above --------------
+-- Rows seeded by an older copy of this file can have NULL in the token
+-- columns, which makes every password grant fail. Setting them to '' is the
+-- fix, and it is safe to re-run.
+update auth.users
+set confirmation_token = coalesce(confirmation_token, ''),
+    recovery_token = coalesce(recovery_token, ''),
+    email_change = coalesce(email_change, ''),
+    email_change_token_new = coalesce(email_change_token_new, '')
+where email like '%@basar.local'
+  and (confirmation_token is null
+       or recovery_token is null
+       or email_change is null
+       or email_change_token_new is null);
 
 -- 3. Stock: a handful of frames, lenses, services and an accessory ----------
 insert into public.stock_items
