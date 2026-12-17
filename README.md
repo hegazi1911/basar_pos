@@ -5,10 +5,11 @@ built as a tablet/desktop web app. The data layer sits behind repository
 interfaces and runs on in-memory mock data; Supabase is wired in at the end as
 one more implementation.
 
-**Status: UI build on mock data.** `flutter build web` succeeds and
-`flutter test` passes (three widget tests, including a phone-width pass that
-checks for layout overflows). The layout has not been looked at in a real
-browser yet, and nothing is connected to a database.
+**Status: UI on mock data, Supabase repositories written.** `flutter build web`
+succeeds in both modes and `flutter test` passes (three widget tests, including
+a phone-width pass that checks for layout overflows). The live repositories
+compile but have not been exercised against a seeded project yet: run
+`supabase/002_seed.sql` first (see below).
 
 ## Run it
 
@@ -230,3 +231,47 @@ flutter test --update-goldens --run-skipped test/golden_dashboard_test.dart
   for AXIS; nothing validates ranges beyond that yet.
 - No offline handling, no printing plugin, no file download, no Arabic display
   font (the system font is used).
+
+
+## Live data (Supabase)
+
+The app ships with two sets of repositories behind the same interfaces:
+
+* **mock** (default) — in-memory data in `lib/data/mock/`, no network. Used by
+  the tests and for offline work on the UI.
+* **live** — `lib/data/supabase/`, talking to the project in
+  `lib/app/supabase_config.dart`.
+
+```bash
+flutter run -d chrome                                   # mock
+flutter run -d chrome --dart-define=BASAR_LIVE=true      # live
+flutter build web --release --dart-define=BASAR_LIVE=true
+```
+
+### One-time setup
+
+1. Open the Supabase dashboard for project `zxnjtupggcilavoixptn`.
+2. SQL editor → run `supabase/schema.sql` (already applied).
+3. SQL editor → run `supabase/002_seed.sql`. It creates the branch, three staff
+   accounts and a handful of frames, lenses, services and an accessory.
+   Creating auth users needs the service role key, which the app never holds,
+   so this step is manual.
+4. Sign in with PIN `1111` (مدير الفرع), `2222` or `3333` (موظف مبيعات).
+
+### How sign-in works
+
+Supabase Auth, one account per person, and the PIN *is* the identity:
+
+| input | value |
+| --- | --- |
+| email | `<pin>@basar.local` |
+| password | `<pin>basar` (Supabase requires 6+ characters) |
+
+`public.staff.id` is the auth user id, so `auth.uid()` in the row level
+security policies and the staff row are the same person. The PIN keypad stays
+as it is in the design; a wrong PIN simply fails the password grant. Four
+digits is a kiosk code, not a real password: change the PINs before the shop
+opens, and move to longer codes when the keypad grows.
+
+Nothing in `schema.sql` was weakened: anon still has no table grants, and every
+policy still keys off `auth.uid()`.

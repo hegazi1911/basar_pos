@@ -20,6 +20,7 @@ class SignInPage extends StatefulWidget {
 
 class _SignInPageState extends State<SignInPage> {
   Future<List<Staff>>? _accounts;
+  bool _hasDemoAccounts = false;
   bool _started = false;
   bool _busy = false;
   StaffRole _role = StaffRole.employee;
@@ -31,6 +32,11 @@ class _SignInPageState extends State<SignInPage> {
     if (!_started) {
       _started = true;
       _accounts = AppScope.of(context).auth.accounts();
+      _accounts!.then((List<Staff> list) {
+        if (mounted && list.isNotEmpty) {
+          setState(() => _hasDemoAccounts = true);
+        }
+      });
     }
   }
 
@@ -60,13 +66,8 @@ class _SignInPageState extends State<SignInPage> {
     setState(() => _busy = true);
     final AppServices services = AppScope.of(context);
     try {
-      final List<Staff> accounts =
-          await (_accounts ?? services.auth.accounts());
-      final Staff account = accounts.firstWhere(
-        (Staff item) => item.role == _role,
-        orElse: () => accounts.first,
-      );
-      final Staff signedIn = await services.auth.signIn(account.id);
+      final Staff signedIn =
+          await services.auth.signInWithPin(role: _role, pin: _pin);
       services.session.setStaff(signedIn);
     } catch (error) {
       if (mounted) {
@@ -258,12 +259,13 @@ class _SignInPageState extends State<SignInPage> {
             onBackspace: _backspace,
           ),
           const SizedBox(height: 16),
-          Center(
-            child: TextButton(
-              onPressed: _busy ? null : _pickAccount,
-              child: const Text('أدخل رمز الدخول التجريبي'),
+          if (_hasDemoAccounts)
+            Center(
+              child: TextButton(
+                onPressed: _busy ? null : _pickAccount,
+                child: const Text('أدخل رمز الدخول التجريبي'),
+              ),
             ),
-          ),
           if (_busy)
             const Padding(
               padding: EdgeInsets.only(top: 4),

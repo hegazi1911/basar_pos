@@ -53,6 +53,10 @@ abstract class AuthRepository {
 
   Future<Staff> signIn(String staffId);
 
+  /// Live sign-in: the PIN is the identity. The mock keeps any four digits
+  /// working and picks the first account for the chosen role.
+  Future<Staff> signInWithPin({required StaffRole role, required String pin});
+
   Future<void> signOut();
 }
 

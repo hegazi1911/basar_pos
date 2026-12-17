@@ -30,6 +30,20 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Staff> signInWithPin({
+    required StaffRole role,
+    required String pin,
+  }) async {
+    await Future<void>.delayed(_latency);
+    final Staff staff = mockStaff.firstWhere(
+      (Staff item) => item.role == role,
+      orElse: () => mockStaff.first,
+    );
+    _current = staff;
+    return staff;
+  }
+
+  @override
   Future<void> signOut() async {
     await Future<void>.delayed(const Duration(milliseconds: 80));
     _current = null;
