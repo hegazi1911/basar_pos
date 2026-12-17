@@ -6,44 +6,30 @@ import '../models/models.dart';
 const List<Staff> mockStaff = <Staff>[
   Staff(
     id: 'staff-1',
-    name: 'أحمد حجازي',
+    name: 'أحمد منصور',
     role: StaffRole.supervisor,
     branchName: 'فرع سموحة',
-    shift: '5 م - 1 ص',
+    shift: 'كامل',
     salary: 1200000,
+    jobTitle: 'مدير الفرع',
   ),
   Staff(
     id: 'staff-2',
     name: 'محمد السيد',
     role: StaffRole.employee,
     branchName: 'فرع سموحة',
-    shift: '11 ص - 7 م',
-    salary: 650000,
+    shift: 'صباحية',
+    salary: 750000,
+    jobTitle: 'موظف مبيعات',
   ),
   Staff(
     id: 'staff-3',
     name: 'نورا خالد',
     role: StaffRole.employee,
     branchName: 'فرع سموحة',
-    shift: '5 م - 1 ص',
-    salary: 600000,
-  ),
-  Staff(
-    id: 'staff-4',
-    name: 'سارة إبراهيم',
-    role: StaffRole.employee,
-    branchName: 'فرع سموحة',
-    shift: '11 ص - 7 م',
-    salary: 580000,
-  ),
-  Staff(
-    id: 'staff-5',
-    name: 'عمرو صبحي',
-    role: StaffRole.employee,
-    branchName: 'فرع سموحة',
-    shift: '2 م - 10 م',
-    salary: 550000,
-    isActive: false,
+    shift: 'مسائية',
+    salary: 750000,
+    jobTitle: 'موظفة مبيعات',
   ),
 ];
 
@@ -446,6 +432,46 @@ List<Order> seedOrders() {
       ),
     ),
     // Yesterday, inside yesterday's shift window (03:00 - 11:00).
+    // A week of ordinary days, so the month has enough in it for the monthly
+    // figures to mean something. Three orders a day, all fully paid.
+    for (int day = 2; day <= 7; day++)
+      for (int slot = 0; slot < 3; slot++)
+        Order(
+          id: 'order-${1000 + day * 10 + slot}',
+          orderNo: 1000 + day * 10 + slot,
+          customerName: <String>[
+            'عميل نقدي',
+            'شركة النور',
+            'أحمد فتحي',
+            'مريم سمير',
+            'خالد عبد الله',
+            'سلمى فؤاد',
+          ][(day + slot) % 6],
+          customerPhone: '0100${(2000000 + day * 100 + slot).toString().substring(0, 7)}',
+          type: slot == 1 ? OrderType.frames : OrderType.prescription,
+          status: OrderStatus.delivered,
+          lines: <OrderLine>[
+            OrderLine(
+              id: nextLine(),
+              description: slot == 1 ? 'إطار حريمي نحيف' : 'عدسة بلو كت',
+              quantity: 1,
+              unitPrice: <int>[450000, 380000, 320000][slot],
+              catalogItemId: slot == 1 ? 'frame-2' : 'lens-2',
+            ),
+          ],
+          discount: 0,
+          paymentState: PaymentState.paid,
+          amountPaid: <int>[450000, 380000, 320000][slot],
+          createdAt: DateTime(
+            now.year,
+            now.month,
+            now.day,
+            10 + slot * 3,
+            20,
+          ).subtract(Duration(days: day)),
+          createdById: slot.isEven ? 'staff-2' : 'staff-3',
+          createdByName: slot.isEven ? 'محمد السيد' : 'نورا خالد',
+        ),
     Order(
       id: 'order-1037',
       orderNo: 1037,
@@ -690,6 +716,7 @@ List<PriceEntry> seedPrices() {
       classification: 'عدسات',
       name: 'عدسة سنجل فيجن',
       salePrice: 45000,
+      category: 'سنجل فيجن',
       updatedAt: now.subtract(const Duration(days: 1)),
     ),
     PriceEntry(
@@ -697,6 +724,7 @@ List<PriceEntry> seedPrices() {
       classification: 'عدسات',
       name: 'عدسة بلو كت',
       salePrice: 65000,
+      category: 'بلو كت',
       updatedAt: now.subtract(const Duration(days: 1)),
     ),
     PriceEntry(
@@ -704,6 +732,7 @@ List<PriceEntry> seedPrices() {
       classification: 'عدسات',
       name: 'عدسة بروجريسيف',
       salePrice: 125000,
+      category: 'بروجريسيف',
       updatedAt: now.subtract(const Duration(days: 3)),
     ),
     PriceEntry(
@@ -711,6 +740,7 @@ List<PriceEntry> seedPrices() {
       classification: 'إطارات',
       name: 'إطار رجالي كلاسيك',
       salePrice: 185000,
+      category: 'رجالي',
       updatedAt: now.subtract(const Duration(days: 6)),
     ),
     PriceEntry(
@@ -718,6 +748,7 @@ List<PriceEntry> seedPrices() {
       classification: 'إطارات',
       name: 'إطار حريمي نحيف',
       salePrice: 145000,
+      category: 'حريمي',
       updatedAt: now.subtract(const Duration(days: 6)),
     ),
     PriceEntry(
@@ -725,6 +756,7 @@ List<PriceEntry> seedPrices() {
       classification: 'خدمات',
       name: 'تركيب عدسة',
       salePrice: 15000,
+      category: 'تركيب',
       updatedAt: now.subtract(const Duration(days: 10)),
     ),
     PriceEntry(
@@ -732,6 +764,7 @@ List<PriceEntry> seedPrices() {
       classification: 'خدمات',
       name: 'لحام / إصلاح إطار',
       salePrice: 25000,
+      category: 'لحام',
       updatedAt: now.subtract(const Duration(days: 10)),
     ),
     PriceEntry(
@@ -739,6 +772,7 @@ List<PriceEntry> seedPrices() {
       classification: 'إكسسوارات',
       name: 'جراب نضارة',
       salePrice: 12000,
+      category: 'إكسسوار',
       updatedAt: now.subtract(const Duration(days: 12)),
     ),
   ];

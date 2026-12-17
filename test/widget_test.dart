@@ -10,16 +10,21 @@ import 'package:basar_pos/main.dart';
 AppServices _services() {
   final MockOrdersRepository orders = MockOrdersRepository();
   final MockExpensesRepository expenses = MockExpensesRepository();
+  final MockStaffRepository staff = MockStaffRepository();
   return AppServices(
     auth: MockAuthRepository(),
     catalog: MockCatalogRepository(),
     orders: orders,
     expenses: expenses,
-    staff: MockStaffRepository(),
+    staff: staff,
     shifts: MockShiftRepository(orders: orders),
     stock: MockStockRepository(),
     prices: MockPriceRepository(),
-    reports: MockReportsRepository(orders: orders, expenses: expenses),
+    reports: MockReportsRepository(
+          orders: orders,
+          expenses: expenses,
+          staff: staff,
+        ),
   );
 }
 

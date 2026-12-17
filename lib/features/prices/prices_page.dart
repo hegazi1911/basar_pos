@@ -6,6 +6,7 @@ import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../data/models/models.dart';
 
+/// إدارة الأسعار: one card with the price list and the add action.
 class PricesPage extends StatefulWidget {
   const PricesPage({super.key});
 
@@ -16,7 +17,6 @@ class PricesPage extends StatefulWidget {
 class _PricesPageState extends State<PricesPage> {
   Future<List<PriceEntry>>? _prices;
   bool _started = false;
-  String _filter = 'الكل';
 
   @override
   void didChangeDependencies() {
@@ -45,6 +45,7 @@ class _PricesPageState extends State<PricesPage> {
           classification: input.classification,
           name: input.name,
           salePrice: input.price,
+          category: input.category,
         );
     if (!mounted) {
       return;
@@ -58,121 +59,106 @@ class _PricesPageState extends State<PricesPage> {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'إدارة الأسعار',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'أسعار البيع لكل بند وآخر تحديث ليها',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: _addItem,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('إضافة بند وتسعيره'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              ChoiceChip(
-                label: const Text('الكل'),
-                selected: _filter == 'الكل',
-                onSelected: (_) => setState(() => _filter = 'الكل'),
-              ),
-              for (final String classification in Labels.priceClassifications)
-                ChoiceChip(
-                  label: Text(classification),
-                  selected: _filter == classification,
-                  onSelected: (_) =>
-                      setState(() => _filter = classification),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          FutureBuilder<List<PriceEntry>>(
-            future: _prices,
-            builder: (
-              BuildContext context,
-              AsyncSnapshot<List<PriceEntry>> snapshot,
-            ) {
-              final List<PriceEntry> all =
-                  snapshot.data ?? const <PriceEntry>[];
-              final List<PriceEntry> visible = _filter == 'الكل'
-                  ? all
-                  : all
-                      .where((PriceEntry entry) =>
-                          entry.classification == _filter)
-                      .toList(growable: false);
-
-              return SurfaceCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    SectionTitle(
-                      'قائمة الأسعار',
-                      subtitle: '${visible.length} بند',
-                    ),
-                    if (snapshot.connectionState == ConnectionState.waiting)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 20),
-                        child: LinearProgressIndicator(),
-                      )
-                    else if (visible.isEmpty)
-                      const EmptyState(
-                        icon: Icons.sell_outlined,
-                        title: 'مفيش بنود في التصنيف ده',
-                      )
-                    else
-                      AppTable(
-                        headers: const <String>[
-                          'البند',
-                          'التصنيف',
-                          'سعر البيع',
-                          'آخر تحديث',
-                        ],
-                        flexes: const <int>[4, 2, 2, 2],
-                        rows: <List<Widget>>[
-                          for (final PriceEntry entry in visible)
-                            <Widget>[
-                              Text(entry.name),
-                              StatusPill(
-                                label: entry.classification,
-                                color: AppColors.primary,
-                              ),
-                              Text(
-                                Fmt.money(entry.salePrice),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Text(Fmt.date(entry.updatedAt)),
-                            ],
-                        ],
+      padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
+      child: SurfaceCard(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'إدارة الأسعار',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
-                  ],
+                      SizedBox(height: 3),
+                      Text(
+                        'أسعار البيع لكل بند وآخر تحديث ليها',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              );
-            },
-          ),
-        ],
+                const SizedBox(width: 12),
+                FilledButton.icon(
+                  onPressed: _addItem,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 42),
+                  ),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('إضافة بند وتسعيره'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            FutureBuilder<List<PriceEntry>>(
+              future: _prices,
+              builder: (
+                BuildContext context,
+                AsyncSnapshot<List<PriceEntry>> snapshot,
+              ) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: LinearProgressIndicator(minHeight: 2),
+                  );
+                }
+                final List<PriceEntry> entries =
+                    snapshot.data ?? const <PriceEntry>[];
+                if (entries.isEmpty) {
+                  return const EmptyState(
+                    icon: Icons.sell_outlined,
+                    title: 'مفيش بنود مسعرة',
+                  );
+                }
+                return AppTable(
+                  headers: const <String>[
+                    'الفئة',
+                    'البند',
+                    'سعر البيع',
+                    'التصنيف',
+                    'آخر تحديث',
+                  ],
+                  flexes: const <int>[2, 4, 2, 3, 3],
+                  rows: <List<Widget>>[
+                    for (final PriceEntry entry in entries)
+                      <Widget>[
+                        Text(entry.classification),
+                        Text(
+                          entry.name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          Num2.withCurrency(entry.salePrice),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(entry.category),
+                        Text(Clock.listDate(entry.updatedAt)),
+                      ],
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -183,11 +169,13 @@ class _PriceInput {
     required this.classification,
     required this.name,
     required this.price,
+    required this.category,
   });
 
   final String classification;
   final String name;
   final int price;
+  final String category;
 }
 
 class _PriceDialog extends StatefulWidget {
@@ -200,6 +188,7 @@ class _PriceDialog extends StatefulWidget {
 class _PriceDialogState extends State<_PriceDialog> {
   final TextEditingController _name = TextEditingController();
   final TextEditingController _price = TextEditingController();
+  final TextEditingController _category = TextEditingController();
   String _classification = Labels.priceClassifications.first;
   String? _error;
 
@@ -207,6 +196,7 @@ class _PriceDialogState extends State<_PriceDialog> {
   void dispose() {
     _name.dispose();
     _price.dispose();
+    _category.dispose();
     super.dispose();
   }
 
@@ -226,6 +216,7 @@ class _PriceDialogState extends State<_PriceDialog> {
         classification: _classification,
         name: name,
         price: price,
+        category: _category.text.trim(),
       ),
     );
   }
@@ -278,6 +269,14 @@ class _PriceDialogState extends State<_PriceDialog> {
                           setState(() => _classification = classification),
                     ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _category,
+                decoration: const InputDecoration(
+                  labelText: 'التصنيف داخل الفئة',
+                  hintText: 'مثال: رجالي، بلو كت',
+                ),
               ),
               const SizedBox(height: 12),
               TextField(

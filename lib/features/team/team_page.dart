@@ -6,6 +6,7 @@ import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../data/models/models.dart';
 
+/// فريق العمل: one card with the team table and the add action.
 class TeamPage extends StatefulWidget {
   const TeamPage({super.key});
 
@@ -15,6 +16,7 @@ class TeamPage extends StatefulWidget {
 
 class _TeamPageState extends State<TeamPage> {
   Future<List<Staff>>? _staff;
+  Future<List<Shift>>? _shifts;
   bool _started = false;
 
   @override
@@ -27,8 +29,10 @@ class _TeamPageState extends State<TeamPage> {
   }
 
   void _load() {
+    final AppServices services = AppScope.of(context);
     setState(() {
-      _staff = AppScope.of(context).staff.list();
+      _staff = services.staff.list();
+      _shifts = services.shifts.history();
     });
   }
 
@@ -58,98 +62,140 @@ class _TeamPageState extends State<TeamPage> {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'فريق العمل',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'الموظفين والورديات والرواتب',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: _addStaff,
-                icon: const Icon(Icons.person_add_alt, size: 18),
-                label: const Text('إضافة موظف'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          FutureBuilder<List<Staff>>(
-            future: _staff,
-            builder: (
-              BuildContext context,
-              AsyncSnapshot<List<Staff>> snapshot,
-            ) {
-              final List<Staff> staff = snapshot.data ?? const <Staff>[];
-              return SurfaceCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    SectionTitle(
-                      'الموظفين',
-                      subtitle: '${staff.length} موظف',
-                    ),
-                    if (snapshot.connectionState == ConnectionState.waiting)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 20),
-                        child: LinearProgressIndicator(),
-                      )
-                    else
-                      AppTable(
-                        headers: const <String>[
-                          'الموظف',
-                          'الدور',
-                          'الراتب',
-                          'الوردية',
-                          'الحالة',
-                        ],
-                        flexes: const <int>[4, 2, 2, 2, 2],
-                        rows: <List<Widget>>[
-                          for (final Staff member in staff)
-                            <Widget>[
-                              Text(
-                                member.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              StatusPill(
-                                label: Fmt.role(member.role),
-                                color: member.isSupervisor
-                                    ? AppColors.primary
-                                    : AppColors.textMuted,
-                              ),
-                              Text(Fmt.money(member.salary)),
-                              Text(member.shift),
-                              StatusPill(
-                                label: member.isActive ? 'نشط' : 'موقوف',
-                                color: member.isActive
-                                    ? AppColors.success
-                                    : AppColors.danger,
-                              ),
-                            ],
-                        ],
+      padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
+      child: SurfaceCard(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'فريق العمل',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
-                  ],
+                      SizedBox(height: 3),
+                      Text(
+                        'الموظفين والورديات والرواتب',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              );
-            },
-          ),
-        ],
+                const SizedBox(width: 12),
+                FilledButton.icon(
+                  onPressed: _addStaff,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 42),
+                  ),
+                  icon: const Icon(Icons.person_add_alt, size: 18),
+                  label: const Text('إضافة موظف'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            FutureBuilder<List<Staff>>(
+              future: _staff,
+              builder: (
+                BuildContext context,
+                AsyncSnapshot<List<Staff>> staffSnapshot,
+              ) {
+                return FutureBuilder<List<Shift>>(
+                  future: _shifts,
+                  builder: (
+                    BuildContext context,
+                    AsyncSnapshot<List<Shift>> shiftSnapshot,
+                  ) {
+                    final List<Staff> staff =
+                        staffSnapshot.data ?? const <Staff>[];
+                    final List<Shift> shifts =
+                        shiftSnapshot.data ?? const <Shift>[];
+                    final String? signedIn =
+                        AppScope.of(context).session.staff?.name;
+                    final Set<String> working = <String>{
+                      for (final Shift shift in shifts)
+                        if (shift.isOpen) shift.openedByName,
+                      if (signedIn != null) signedIn,
+                    };
+
+                    final bool loading =
+                        staffSnapshot.connectionState ==
+                                ConnectionState.waiting ||
+                            shiftSnapshot.connectionState ==
+                                ConnectionState.waiting;
+                    if (loading) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: LinearProgressIndicator(minHeight: 2),
+                      );
+                    }
+                    if (staff.isEmpty) {
+                      return const EmptyState(
+                        icon: Icons.groups_outlined,
+                        title: 'مفيش موظفين مسجلين',
+                      );
+                    }
+
+                    return AppTable(
+                      headers: const <String>[
+                        'الموظف',
+                        'الدور',
+                        'الراتب',
+                        'الوردية',
+                        'الحالة',
+                      ],
+                      flexes: const <int>[4, 3, 2, 2, 3],
+                      rows: <List<Widget>>[
+                        for (final Staff member in staff)
+                          <Widget>[
+                            Text(
+                              member.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              member.jobTitle.isEmpty
+                                  ? Fmt.role(member.role)
+                                  : member.jobTitle,
+                            ),
+                            Text(Num2.withCurrency(member.salary)),
+                            Text(member.shift),
+                            StatusPill(
+                              label: !member.isActive
+                                  ? 'موقوف'
+                                  : (working.contains(member.name)
+                                      ? 'يعمل الآن'
+                                      : 'نشط'),
+                              color: !member.isActive
+                                  ? AppColors.danger
+                                  : (working.contains(member.name)
+                                      ? AppColors.success
+                                      : AppColors.primary),
+                            ),
+                          ],
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -179,7 +225,8 @@ class _StaffDialog extends StatefulWidget {
 class _StaffDialogState extends State<_StaffDialog> {
   final TextEditingController _name = TextEditingController();
   final TextEditingController _salary = TextEditingController();
-  final TextEditingController _shift = TextEditingController(text: '11 ص - 7 م');
+  final TextEditingController _shift =
+      TextEditingController(text: 'صباحية');
   StaffRole _role = StaffRole.employee;
   String? _error;
 

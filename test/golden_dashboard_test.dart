@@ -22,16 +22,21 @@ import 'package:basar_pos/main.dart';
 AppServices _services() {
   final MockOrdersRepository orders = MockOrdersRepository();
   final MockExpensesRepository expenses = MockExpensesRepository();
+  final MockStaffRepository staff = MockStaffRepository();
   return AppServices(
     auth: MockAuthRepository(),
     catalog: MockCatalogRepository(),
     orders: orders,
     expenses: expenses,
-    staff: MockStaffRepository(),
+    staff: staff,
     shifts: MockShiftRepository(orders: orders),
     stock: MockStockRepository(),
     prices: MockPriceRepository(),
-    reports: MockReportsRepository(orders: orders, expenses: expenses),
+    reports: MockReportsRepository(
+          orders: orders,
+          expenses: expenses,
+          staff: staff,
+        ),
   );
 }
 
@@ -154,6 +159,105 @@ void main() {
       await expectLater(
         find.byType(BasarApp),
         matchesGoldenFile('goldens/shifts_1400x1000.png'),
+      );
+    },
+    skip: true,
+  );
+  testWidgets(
+    'فريق العمل renders at 1400x1000',
+    (WidgetTester tester) async {
+      await _loadFont();
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(BasarApp(services: _services()));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await _signIn(tester);
+      await tester.tap(find.text('فريق العمل').first);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      await expectLater(
+        find.byType(BasarApp),
+        matchesGoldenFile('goldens/team_1400x1000.png'),
+      );
+    },
+    skip: true,
+  );
+
+  testWidgets(
+    'التقارير renders at 1400x1000',
+    (WidgetTester tester) async {
+      await _loadFont();
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(BasarApp(services: _services()));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await _signIn(tester);
+      await tester.tap(find.text('التقارير').first);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      await expectLater(
+        find.byType(BasarApp),
+        matchesGoldenFile('goldens/reports_1400x1000.png'),
+      );
+    },
+    skip: true,
+  );
+
+  testWidgets(
+    'إدخال المخزون renders at 1400x1000',
+    (WidgetTester tester) async {
+      await _loadFont();
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(BasarApp(services: _services()));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await _signIn(tester);
+      await tester.tap(find.text('إدخال المخزون').first);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      await expectLater(
+        find.byType(BasarApp),
+        matchesGoldenFile('goldens/stock_1400x1000.png'),
+      );
+    },
+    skip: true,
+  );
+
+  testWidgets(
+    'إدارة الأسعار renders at 1400x1000',
+    (WidgetTester tester) async {
+      await _loadFont();
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(BasarApp(services: _services()));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await _signIn(tester);
+      await tester.tap(find.text('إدارة الأسعار').first);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      await expectLater(
+        find.byType(BasarApp),
+        matchesGoldenFile('goldens/prices_1400x1000.png'),
       );
     },
     skip: true,

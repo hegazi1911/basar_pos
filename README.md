@@ -99,15 +99,20 @@ Breakpoints, so it also holds in a narrow browser:
    الكل، إيجار، كهرباء، صيانة، تسويق، أخرى and a dashed تصنيف جديد chip), and a
    plain table (البيان، التصنيف، المبلغ، التاريخ، بواسطة). Dates read
    اليوم 10:12 ص / أمس 06:30 م / 4 ديسمبر.
-8. **إدخال المخزون** - batch form (المورد، الموديل، الفئة، الكمية، سعر الشراء،
-   الخصم، الإجمالي), stock status with a progress bar per category and a
-   low-stock warning, and أحدث دفعات الإدخال.
-9. **إدارة الأسعار** - price table (البند، التصنيف، سعر البيع، آخر تحديث) and
-   إضافة بند وتسعيره.
-10. **فريق العمل** - table (الموظف، الدور، الراتب، الوردية، الحالة) and
-   إضافة موظف.
-11. **التقارير** - تقرير اليوم with a thermal-receipt export, الكشف الشهري
-   الشامل with a CSV export, and the monthly figures.
+8. **إدخال المخزون** - two cards: the batch form (اسم المورد أو الجهة، الموديل،
+   الفئة، الكمية، سعر الشراء) with إضافة الدفعة للمخزون and استيراد CSV, and
+   حالة المخزون with a progress bar per category and a red low-stock line.
+   Below, the full-width أحدث دفعات الإدخال table. CSV import opens a paste box
+   (no file-picker plugin in this build): one batch per line as
+   المورد,الموديل,الفئة,الكمية,سعر الشراء, and bad lines are skipped and counted.
+9. **إدارة الأسعار** - one card with the price table (الفئة، البند، سعر البيع،
+   التصنيف، آخر تحديث) and إضافة بند وتسعيره.
+10. **فريق العمل** - one card with the team table (الموظف، الدور، الراتب،
+   الوردية، الحالة) and إضافة موظف. الحالة is computed: يعمل الآن when the
+   person has an open shift or is the signed-in user, نشط otherwise.
+11. **التقارير** - an intro card, تقرير اليوم with a thermal-receipt export,
+   الكشف الشهري الشامل with a CSV export, and ملخص الشهر with المبيعات،
+   المصروفات، الرواتب and صافي الربح for the month.
 
 ## How it is put together
 
@@ -162,6 +167,8 @@ its output. No figure on a screen is typed in by hand.
 | صافي اليوم | المبيعات - المصروفات (not المحصّل - المصروفات) |
 | رصيد المتوقع للوردية | `openingCash` + the paid amounts of the orders created while that shift was open |
 | عدد الأوردرات | count of that day's orders |
+| الرواتب (شهري) | sum of the active staff's monthly salaries |
+| صافي الربح (شهري) | مبيعات الشهر - مصروفات الشهر - الرواتب |
 | متوسط الأوردر | المبيعات / عدد الأوردرات, 0 when there are no orders |
 
 A shift's collected amount is never stored: `MockShiftRepository` works it out

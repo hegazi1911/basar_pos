@@ -283,6 +283,7 @@ class MockPriceRepository implements PriceRepository {
     required String classification,
     required String name,
     required int salePrice,
+    String category = '',
   }) async {
     await Future<void>.delayed(_latency);
     _seq++;
@@ -292,6 +293,7 @@ class MockPriceRepository implements PriceRepository {
       name: name,
       salePrice: salePrice,
       updatedAt: DateTime.now(),
+      category: category,
     );
     _prices.insert(0, entry);
     return entry;
@@ -305,11 +307,14 @@ class MockReportsRepository implements ReportsRepository {
   MockReportsRepository({
     required MockOrdersRepository orders,
     required MockExpensesRepository expenses,
+    required MockStaffRepository staff,
   })  : _orders = orders,
-        _expenses = expenses;
+        _expenses = expenses,
+        _staff = staff;
 
   final MockOrdersRepository _orders;
   final MockExpensesRepository _expenses;
+  final MockStaffRepository _staff;
 
   @override
   Future<List<TransactionEntry>> recentTransactions({int limit = 8}) async {
@@ -409,9 +414,15 @@ class MockReportsRepository implements ReportsRepository {
             expense.date.month == month.month)
         .fold<int>(0, (int sum, Expense expense) => sum + expense.amount);
 
+    final List<Staff> staff = await _staff.list();
+    final int salaries = staff
+        .where((Staff member) => member.isActive)
+        .fold<int>(0, (int sum, Staff member) => sum + member.salary);
+
     return MonthlySummary(
       revenue: revenue,
       expenses: expenseTotal,
+      salaries: salaries,
       orderCount: monthOrders.length,
     );
   }

@@ -8,6 +8,7 @@ import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../data/models/models.dart';
 
+/// التقارير: an intro card, the two export cards and the month's figures.
 class ReportsPage extends StatefulWidget {
   const ReportsPage({super.key});
 
@@ -66,17 +67,65 @@ class _ReportsPageState extends State<ReportsPage> {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text('التقارير', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 2),
           Text(
-            'تقرير اليوم والكشف الشهري',
-            style: Theme.of(context).textTheme.bodySmall,
+            'التقارير',
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontSize: 26, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
+          SurfaceCard(
+            padding: const EdgeInsets.all(22),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  height: 44,
+                  width: 44,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.insights_outlined,
+                    size: 22,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'كل أرقام فرعك في مكان واحد',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      SizedBox(height: 3),
+                      Text(
+                        'تقرير اليوم والكشف الشهري وملخص الشهر، كلها محسوبة من '
+                        'أوردرات ومصروفات ورواتب الشهر.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textMuted,
+                          height: 1.6,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
           LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
               final Widget daily = _dailyCard();
@@ -85,21 +134,25 @@ class _ReportsPageState extends State<ReportsPage> {
                 return Column(
                   children: <Widget>[
                     daily,
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
                     monthly,
                   ],
                 );
               }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(child: daily),
-                  const SizedBox(width: 16),
-                  Expanded(child: monthly),
-                ],
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(child: daily),
+                    const SizedBox(width: 18),
+                    Expanded(child: monthly),
+                  ],
+                ),
               );
             },
           ),
+          const SizedBox(height: 18),
+          _monthSummaryCard(),
         ],
       ),
     );
@@ -107,13 +160,20 @@ class _ReportsPageState extends State<ReportsPage> {
 
   Widget _dailyCard() {
     return SurfaceCard(
+      padding: const EdgeInsets.all(22),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const SectionTitle(
+          const Text(
             'تقرير اليوم',
-            subtitle: 'ملخص الحركة وإيصال حراري',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           ),
+          const SizedBox(height: 3),
+          const Text(
+            'ملخص حركة اليوم وإيصال حراري',
+            style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 16),
           FutureBuilder<DailyReport>(
             future: _daily,
             builder: (
@@ -124,11 +184,11 @@ class _ReportsPageState extends State<ReportsPage> {
               if (report == null) {
                 return const Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
-                  child: LinearProgressIndicator(),
+                  child: LinearProgressIndicator(minHeight: 2),
                 );
               }
               return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   _row('عدد الأوردرات', '${report.orderCount}'),
                   _row('إجمالي المبيعات', Num2.withCurrency(report.revenue)),
@@ -136,14 +196,11 @@ class _ReportsPageState extends State<ReportsPage> {
                   _row('الآجل', Num2.withCurrency(report.credit)),
                   _row('المصروفات', Num2.withCurrency(report.expenses)),
                   _row('صافي اليوم', Num2.withCurrency(report.net), bold: true),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () => _exportDaily(report),
-                      icon: const Icon(Icons.receipt_long, size: 18),
-                      label: const Text('تصدير إيصال حراري'),
-                    ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => _exportDaily(report),
+                    icon: const Icon(Icons.receipt_long, size: 18),
+                    label: const Text('تصدير إيصال حراري'),
                   ),
                 ],
               );
@@ -156,13 +213,20 @@ class _ReportsPageState extends State<ReportsPage> {
 
   Widget _monthlyCard() {
     return SurfaceCard(
+      padding: const EdgeInsets.all(22),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          SectionTitle(
+          const Text(
             'الكشف الشهري الشامل',
-            subtitle: Labels.month(DateTime.now()),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           ),
+          const SizedBox(height: 3),
+          Text(
+            'كل حركات ${Labels.month(DateTime.now())}',
+            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 16),
           FutureBuilder<MonthlySummary>(
             future: _monthly,
             builder: (
@@ -173,59 +237,26 @@ class _ReportsPageState extends State<ReportsPage> {
               if (summary == null) {
                 return const Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
-                  child: LinearProgressIndicator(),
+                  child: LinearProgressIndicator(minHeight: 2),
                 );
               }
               return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: _figure(
-                          'إجمالي المبيعات',
-                          Fmt.money(summary.revenue),
-                          AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _figure(
-                          'المصروفات',
-                          Fmt.money(summary.expenses),
-                          AppColors.danger,
-                        ),
-                      ),
-                    ],
+                  _row('عدد الأوردرات', '${summary.orderCount}'),
+                  _row('إجمالي المبيعات', Num2.withCurrency(summary.revenue)),
+                  _row('المصروفات', Num2.withCurrency(summary.expenses)),
+                  _row('الرواتب', Num2.withCurrency(summary.salaries)),
+                  _row(
+                    'صافي الربح',
+                    Num2.withCurrency(summary.profit),
+                    bold: true,
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: _figure(
-                          'صافي الربح',
-                          Fmt.money(summary.profit),
-                          AppColors.success,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _figure(
-                          'عدد الأوردرات',
-                          '${summary.orderCount}',
-                          AppColors.warning,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _exportMonthly(summary),
-                      icon: const Icon(Icons.table_view_outlined, size: 18),
-                      label: const Text('تصدير CSV'),
-                    ),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: () => _exportMonthly(summary),
+                    icon: const Icon(Icons.table_view_outlined, size: 18),
+                    label: const Text('تصدير CSV'),
                   ),
                 ],
               );
@@ -236,32 +267,116 @@ class _ReportsPageState extends State<ReportsPage> {
     );
   }
 
-  Widget _figure(String label, String value, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.07),
-        borderRadius: BorderRadius.circular(10),
-      ),
+  Widget _monthSummaryCard() {
+    return SurfaceCard(
+      padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          const Text(
+            'ملخص الشهر',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 3),
           Text(
-            label,
+            Labels.month(DateTime.now()),
             style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
           ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: color,
-            ),
+          const SizedBox(height: 16),
+          FutureBuilder<MonthlySummary>(
+            future: _monthly,
+            builder: (
+              BuildContext context,
+              AsyncSnapshot<MonthlySummary> snapshot,
+            ) {
+              final MonthlySummary? summary = snapshot.data;
+              if (summary == null) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: LinearProgressIndicator(minHeight: 2),
+                );
+              }
+              return LayoutBuilder(
+                builder: (
+                  BuildContext context,
+                  BoxConstraints constraints,
+                ) {
+                  final int perRow = constraints.maxWidth >= 760 ? 4 : 2;
+                  const double spacing = 12;
+                  final double width =
+                      (constraints.maxWidth - spacing * (perRow - 1)) /
+                          perRow;
+                  final List<Widget> figures = <Widget>[
+                    _figure(
+                      'المبيعات',
+                      Num2.withCurrency(summary.revenue),
+                      AppColors.primary,
+                      width,
+                    ),
+                    _figure(
+                      'المصروفات',
+                      Num2.withCurrency(summary.expenses),
+                      AppColors.danger,
+                      width,
+                    ),
+                    _figure(
+                      'الرواتب',
+                      Num2.withCurrency(summary.salaries),
+                      AppColors.warning,
+                      width,
+                    ),
+                    _figure(
+                      'صافي الربح',
+                      Num2.withCurrency(summary.profit),
+                      summary.profit >= 0
+                          ? AppColors.success
+                          : AppColors.danger,
+                      width,
+                    ),
+                  ];
+                  return Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    children: figures,
+                  );
+                },
+              );
+            },
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _figure(String label, String value, Color color, double width) {
+    return SizedBox(
+      width: width,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.07),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              label,
+              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -281,7 +396,7 @@ class _ReportsPageState extends State<ReportsPage> {
             value,
             style: TextStyle(
               fontSize: bold ? 16 : 14,
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
             ),
           ),
         ],

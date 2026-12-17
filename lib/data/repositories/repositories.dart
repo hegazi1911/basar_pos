@@ -158,5 +158,6 @@ abstract class PriceRepository {
     required String classification,
     required String name,
     required int salePrice,
+    String category = '',
   });
 }

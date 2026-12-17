@@ -26,6 +26,7 @@ class Staff {
     required this.shift,
     this.salary = 0,
     this.isActive = true,
+    this.jobTitle = '',
   });
 
   final String id;
@@ -37,6 +38,9 @@ class Staff {
   /// Monthly salary in piastres.
   final int salary;
   final bool isActive;
+
+  /// What the team table shows in the الدور column: موظف مبيعات, مدير الفرع.
+  final String jobTitle;
 
   bool get isSupervisor => role == StaffRole.supervisor;
 }
@@ -373,14 +377,19 @@ class MonthlySummary {
   const MonthlySummary({
     required this.revenue,
     required this.expenses,
+    required this.salaries,
     required this.orderCount,
   });
 
   final int revenue;
   final int expenses;
+
+  /// Sum of the staff's monthly salaries.
+  final int salaries;
   final int orderCount;
 
-  int get profit => revenue - expenses;
+  /// صافي الربح: sales minus expenses minus salaries.
+  int get profit => revenue - expenses - salaries;
 }
 
 /// The day's money, computed in one place from orders and expenses.
@@ -501,12 +510,16 @@ class PriceEntry {
     required this.name,
     required this.salePrice,
     required this.updatedAt,
+    this.category = '',
   });
 
   final String id;
 
   /// الفئة: عدسات، إطارات، خدمات، إكسسوارات.
   final String classification;
+
+  /// التصنيف داخل الفئة: سنجل فيجن، بلو كت، رجالي، حريمي...
+  final String category;
   final String name;
   final int salePrice;
   final DateTime updatedAt;
