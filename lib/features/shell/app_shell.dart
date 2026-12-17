@@ -13,6 +13,7 @@ import '../reports/reports_page.dart';
 import '../shifts/shifts_page.dart';
 import '../stock/stock_entry_page.dart';
 import '../team/team_page.dart';
+import '../orders/my_orders_page.dart';
 import '../orders/orders_page.dart';
 import 'app_page.dart';
 
@@ -130,7 +131,10 @@ class _AppShellState extends State<AppShell> {
 
   Widget _body() {
     final Staff? viewer = AppScope.of(context).session.staff;
-    if (viewer != null && !viewer.isSupervisor && _page != AppPage.order) {
+    if (viewer != null &&
+        !viewer.isSupervisor &&
+        _page != AppPage.order &&
+        _page != AppPage.myOrders) {
       return OrderPage(onSaved: () {});
     }
     switch (_page) {
@@ -144,6 +148,8 @@ class _AppShellState extends State<AppShell> {
         return OrderPage(onSaved: () => setState(() => _page = AppPage.dashboard));
       case AppPage.orders:
         return const OrdersPage();
+      case AppPage.myOrders:
+        return const MyOrdersPage();
       case AppPage.shifts:
         return ShiftsPage(onShiftChanged: _reloadShift);
       case AppPage.purchases:

@@ -7,6 +7,7 @@ enum AppPage {
   dashboard,
   order,
   orders,
+  myOrders,
   shifts,
   purchases,
   expenses,
@@ -28,6 +29,7 @@ const List<NavItem> navItems = <NavItem>[
   NavItem(AppPage.dashboard, 'لوحة الإدارة', Icons.dashboard_outlined),
   NavItem(AppPage.order, 'إنشاء طلب العميل', Icons.point_of_sale_outlined),
   NavItem(AppPage.orders, 'الطلبات', Icons.receipt_long_outlined),
+  NavItem(AppPage.myOrders, 'أوردراتى', Icons.person_outline),
   NavItem(AppPage.shifts, 'إدارة اليومية', Icons.schedule_outlined),
   NavItem(AppPage.purchases, 'المشتريات', Icons.shopping_bag_outlined),
   NavItem(AppPage.expenses, 'المصروفات', Icons.receipt_long_outlined),
@@ -41,10 +43,14 @@ const List<NavItem> navItems = <NavItem>[
 /// screen and nothing else. The supervisor keeps the whole shop.
 List<NavItem> navItemsFor(StaffRole role) {
   if (role == StaffRole.supervisor) {
-    return navItems;
+    // المشرف عنده الطلبات الكاملة، فمش محتاج أوردراتى.
+    return navItems
+        .where((NavItem item) => item.page != AppPage.myOrders)
+        .toList(growable: false);
   }
   return navItems
-      .where((NavItem item) => item.page == AppPage.order)
+      .where((NavItem item) =>
+          item.page == AppPage.order || item.page == AppPage.myOrders)
       .toList(growable: false);
 }
 
