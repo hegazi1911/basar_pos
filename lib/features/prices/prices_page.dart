@@ -56,6 +56,87 @@ class _PricesPageState extends State<PricesPage> {
     _load();
   }
 
+  Future<void> _edit(PriceEntry entry) async {
+    final _PriceInput? input = await showDialog<_PriceInput>(
+      context: context,
+      builder: (BuildContext context) => _PriceDialog(entry: entry),
+    );
+    if (input == null || !mounted) {
+      return;
+    }
+    try {
+      await AppScope.of(context).prices.update(
+            id: entry.id,
+            classification: input.classification,
+            name: input.name,
+            salePrice: input.price,
+            category: input.category,
+          );
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('اتعدل سعر ${input.name}')),
+      );
+      _load();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('مش قادر أعدل السعر: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _delete(PriceEntry entry) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text(
+          'حذف البند',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          'هيتشال «${entry.name}» من قايمة الأسعار والمخزون نهائي. '
+          'الأوردرات القديمة بتحتفظ بسعرها، لكن البند نفسه مش هيرجع. '
+          'متأكد؟',
+          style: const TextStyle(fontSize: 13, height: 1.7),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    try {
+      await AppScope.of(context).prices.remove(entry.id);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('اتمسح ${entry.name} من القايمة')),
+      );
+      _load();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$error')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -132,8 +213,9 @@ class _PricesPageState extends State<PricesPage> {
                     'سعر البيع',
                     'التصنيف',
                     'آخر تحديث',
+                    '',
                   ],
-                  flexes: const <int>[2, 4, 2, 3, 3],
+                  flexes: const <int>[2, 4, 2, 3, 3, 2],
                   rows: <List<Widget>>[
                     for (final PriceEntry entry in entries)
                       <Widget>[
@@ -152,6 +234,31 @@ class _PricesPageState extends State<PricesPage> {
                         ),
                         Text(entry.category),
                         Text(Clock.listDate(entry.updatedAt)),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            IconButton(
+                              onPressed: () => _edit(entry),
+                              tooltip: 'تعديل السعر',
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                size: 18,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => _delete(entry),
+                              tooltip: 'حذف البند',
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                size: 18,
+                                color: AppColors.danger,
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                   ],
                 );
@@ -179,18 +286,28 @@ class _PriceInput {
 }
 
 class _PriceDialog extends StatefulWidget {
-  const _PriceDialog();
+  const _PriceDialog({this.entry});
+
+  /// When set the dialog edits that record instead of adding a new one.
+  final PriceEntry? entry;
 
   @override
   State<_PriceDialog> createState() => _PriceDialogState();
 }
 
 class _PriceDialogState extends State<_PriceDialog> {
-  final TextEditingController _name = TextEditingController();
-  final TextEditingController _price = TextEditingController();
-  final TextEditingController _category = TextEditingController();
-  String _classification = Labels.priceClassifications.first;
+  late final TextEditingController _name =
+      TextEditingController(text: widget.entry?.name ?? '');
+  late final TextEditingController _price = TextEditingController(
+    text: widget.entry == null ? '' : '${widget.entry!.salePrice ~/ 100}',
+  );
+  late final TextEditingController _category =
+      TextEditingController(text: widget.entry?.category ?? '');
+  late String _classification =
+      widget.entry?.classification ?? Labels.priceClassifications.first;
   String? _error;
+
+  bool get _editing => widget.entry != null;
 
   @override
   void dispose() {
@@ -235,10 +352,10 @@ class _PriceDialogState extends State<_PriceDialog> {
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'إضافة بند وتسعيره',
-                      style: TextStyle(
+                      _editing ? 'تعديل السعر' : 'إضافة بند وتسعيره',
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                       ),
@@ -296,7 +413,10 @@ class _PriceDialogState extends State<_PriceDialog> {
                 ),
               ],
               const SizedBox(height: 18),
-              FilledButton(onPressed: _save, child: const Text('حفظ')),
+              FilledButton(
+                onPressed: _save,
+                child: Text(_editing ? 'حفظ التعديل' : 'حفظ'),
+              ),
             ],
           ),
         ),

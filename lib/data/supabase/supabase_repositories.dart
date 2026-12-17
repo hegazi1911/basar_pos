@@ -703,12 +703,79 @@ class SupabasePriceRepository implements PriceRepository {
       updatedAt: DateTime.parse('${map['updated_at']}').toLocal(),
     );
   }
+
+  @override
+  Future<PriceEntry> update({
+    required String id,
+    required String classification,
+    required String name,
+    required int salePrice,
+    String category = '',
+  }) async {
+    final String kind = _kindByClassification[classification] ?? 'accessory';
+    final dynamic row = await _db
+        .from('stock_items')
+        .update(<String, dynamic>{
+          'name': name,
+          'kind': kind,
+          'category': category,
+          'sale_price': pounds(salePrice),
+        })
+        .eq('id', id)
+        .select('id, name, kind, category, sale_price, updated_at')
+        .single();
+    // السعر القديم بيفضل في السجل، عشان أي بيعة قديمة تفضل مفهومة.
+    await _db.from('price_records').insert(<String, dynamic>{
+      'stock_item_id': id,
+      'sale_price': pounds(salePrice),
+      'note': 'تعديل سعر',
+    });
+    final Map<String, dynamic> map = Map<String, dynamic>.from(row as Map);
+    return PriceEntry(
+      id: '${map['id']}',
+      classification: classification,
+      category: category,
+      name: name,
+      salePrice: salePrice,
+      updatedAt: DateTime.parse('${map['updated_at']}').toLocal(),
+    );
+  }
+
+  @override
+  Future<void> remove(String id) async {
+    // البند اللي اتباع أو اتستلم قبل كده مبيتمسحش: الأوردر بيحتفظ بالسعر في
+    // سطره، لكن الصنف نفسه بيفضل موجود عشان المخزون والتقارير.
+    final List<dynamic> sold = await _db
+        .from('order_items')
+        .select('id')
+        .eq('stock_item_id', id)
+        .limit(1) as List<dynamic>;
+    if (sold.isNotEmpty) {
+      throw StateError('البند ده اتباع في أوردر، مش هينفع يتمسح. غيّر سعره بدل كده');
+    }
+    final List<dynamic> moved = await _db
+        .from('stock_movements')
+        .select('id')
+        .eq('stock_item_id', id)
+        .limit(1) as List<dynamic>;
+    if (moved.isNotEmpty) {
+      throw StateError('على البند ده حركة مخزون، مش هينفع يتمسح');
+    }
+    final List<dynamic> received = await _db
+        .from('stock_batches')
+        .select('id')
+        .eq('stock_item_id', id)
+        .limit(1) as List<dynamic>;
+    if (received.isNotEmpty) {
+      throw StateError('البند ده جه في دفعة مخزون، مش هينفع يتمسح');
+    }
+    await _db.from('stock_items').delete().eq('id', id);
+  }
 }
 
 class SupabaseReportsRepository implements ReportsRepository {
-  SupabaseReportsRepository(this._db, this._orders, this._expenses, this._staff);
+  SupabaseReportsRepository(this._orders, this._expenses, this._staff);
 
-  final SupabaseClient _db;
   final SupabaseOrdersRepository _orders;
   final SupabaseExpensesRepository _expenses;
   final SupabaseStaffRepository _staff;

@@ -11,6 +11,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' show Size;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -336,6 +337,47 @@ void main() {
       await expectLater(
         find.byType(BasarApp),
         matchesGoldenFile('goldens/order_page_1400x1000.png'),
+      );
+    },
+    skip: true,
+  );
+
+  testWidgets(
+    'إدارة الأسعار بعد تعديل وحذف renders at 1400x1000',
+    (WidgetTester tester) async {
+      await _loadFont();
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(BasarApp(services: _services()));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await _signIn(tester);
+      await tester.tap(find.text('إدارة الأسعار').first);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // تعديل سعر أول بند
+      await tester.tap(find.byTooltip('تعديل السعر').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(2), '975');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('حفظ التعديل'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // حذف آخر بند مع التأكيد
+      await tester.tap(find.byTooltip('حذف البند').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('حذف'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      await expectLater(
+        find.byType(BasarApp),
+        matchesGoldenFile('goldens/prices_edited_1400x1000.png'),
       );
     },
     skip: true,

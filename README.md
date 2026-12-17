@@ -255,6 +255,19 @@ Every sold line with a stock item writes a `stock_movements` row
 (delta = -quantity, reason 'sale', order_id); `stock_items.quantity` is kept as
 the net by a trigger, so a return is another movement with reason 'return'.
 
+## تعديل وحذف السعر
+
+`إدارة الأسعار` has an edit and a delete action on every row.
+
+- **تعديل** updates the item's price and name, and appends a `price_records`
+  row, so the old price stays in the history and a past sale can still be
+  explained. The list reloads from the database, so nothing on screen is stale.
+- **حذف** asks for confirmation, then deletes the item. It refuses with an
+  Arabic message when the item was ever sold, received in a batch, or moved in
+  stock, because those records point at it. The database enforces the same rule
+  (`stock_movements.stock_item_id` is `on delete restrict`), so a client that
+  skips the app cannot erase the history either.
+
 ## Live data (Supabase)
 
 The app ships with two sets of repositories behind the same interfaces:

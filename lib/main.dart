@@ -39,7 +39,7 @@ AppServices _liveServices(SupabaseClient db) {
     shifts: SupabaseShiftRepository(db, orders),
     stock: SupabaseStockRepository(db),
     prices: SupabasePriceRepository(db),
-    reports: SupabaseReportsRepository(db, orders, expenses, staff),
+    reports: SupabaseReportsRepository(orders, expenses, staff),
   );
 }
 

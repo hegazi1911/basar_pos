@@ -166,4 +166,18 @@ abstract class PriceRepository {
     required int salePrice,
     String category = '',
   });
+
+  /// Changes an existing price. The old price stays in the history table, so
+  /// a past sale can still be explained.
+  Future<PriceEntry> update({
+    required String id,
+    required String classification,
+    required String name,
+    required int salePrice,
+    String category = '',
+  });
+
+  /// Removes a price record. Refuses when the item has already been sold or
+  /// received, so a past order never loses the thing it was made of.
+  Future<void> remove(String id);
 }

@@ -298,6 +298,41 @@ class MockPriceRepository implements PriceRepository {
     _prices.insert(0, entry);
     return entry;
   }
+
+  @override
+  Future<PriceEntry> update({
+    required String id,
+    required String classification,
+    required String name,
+    required int salePrice,
+    String category = '',
+  }) async {
+    await Future<void>.delayed(_latency);
+    final int index = _prices.indexWhere((PriceEntry item) => item.id == id);
+    if (index < 0) {
+      throw StateError('البند مش موجود');
+    }
+    final PriceEntry entry = PriceEntry(
+      id: id,
+      classification: classification,
+      category: category,
+      name: name,
+      salePrice: salePrice,
+      updatedAt: DateTime.now(),
+    );
+    _prices[index] = entry;
+    return entry;
+  }
+
+  @override
+  Future<void> remove(String id) async {
+    await Future<void>.delayed(_latency);
+    final int index = _prices.indexWhere((PriceEntry item) => item.id == id);
+    if (index < 0) {
+      throw StateError('البند مش موجود');
+    }
+    _prices.removeAt(index);
+  }
 }
 
 /// Builds the dashboard and report numbers from the orders and expenses the
